@@ -1,0 +1,24 @@
+requirements.txt
+  s_9625151ebcf1e0::t_bc278801b95a27 13
+  s_9625151ebcf1e0::t_d2a86b0b86e696 14-20
+.env.example
+  s_9625151ebcf1e0::t_bc278801b95a27 12-14,20-21
+providers/phoenix/runbook.ipynb
+  s_9625151ebcf1e0::t_e4d3a3069adba4 2-1122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5122fa11198d4431649f1e1c9372dd6d747c5b08",
+  "prompts": {},
+  "sessions": {
+    "s_9625151ebcf1e0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e75b27b-d1a1-47cd-b67e-104d2172fee7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "jacobkleiman-LC <jacob.kleiman@langchain.dev>"
+    }
+  }
+}
