@@ -1,0 +1,22 @@
+providers/phoenix/README.md
+  s_9625151ebcf1e0::t_246212ff27f2dd 1-110
+README.md
+  s_9625151ebcf1e0::t_87920311b878d2 54
+  s_9625151ebcf1e0::t_bc278801b95a27 3,22,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9afc3c23e420c8d2dfb1a3f4f71bd3023b4fd28d",
+  "prompts": {},
+  "sessions": {
+    "s_9625151ebcf1e0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e75b27b-d1a1-47cd-b67e-104d2172fee7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "jacobkleiman-LC <jacob.kleiman@langchain.dev>"
+    }
+  }
+}
