@@ -1,6 +1,6 @@
 # Migrating to LangSmith
 
-Migrate prompts, datasets, and traces from Langfuse, Arize Phoenix, or MLflow,
+Migrate prompts, datasets, and traces from Langfuse, Arize (Phoenix or AX), or MLflow,
 then update your application to use LangSmith.
 
 ## Setup
@@ -19,7 +19,7 @@ then update your application to use LangSmith.
    | Source provider | Install command |
    | --- | --- |
    | Langfuse | `pip install -r requirements.txt` |
-   | Arize Phoenix | `pip install -r requirements.txt` |
+   | Arize Phoenix or Arize AX | `pip install -r requirements.txt` |
    | MLflow | `pip install -r providers/mlflow/requirements.txt` |
 
    For MLflow, use Python 3.12 and follow the [provider setup guide](providers/mlflow/README.md)
@@ -35,6 +35,7 @@ python -u migrate.py
 ```
 
 1. Select your source provider: Langfuse, Arize Phoenix, or MLflow.
+   For Arize AX, export data from the [runbook](providers/phoenix/runbook.ipynb) (section 2.2) instead.
 2. Review the migration settings and follow the provider's confirmation prompts.
 
 Supported resources, trace replay behavior, and migration limits vary by provider.
@@ -50,7 +51,7 @@ code to use LangSmith.
 | Source provider | Runbook | Additional guidance |
 | --- | --- | --- |
 | Langfuse | [Runbook](providers/langfuse/runbook.ipynb) | [What is migrated and updating prompt calls](providers/langfuse/README.md) |
-| Arize Phoenix | [Runbook](providers/phoenix/runbook.ipynb) | — |
+| Arize Phoenix and Arize AX | [Runbook](providers/phoenix/runbook.ipynb) | [What is migrated and mapping tables](providers/phoenix/README.md) |
 | MLflow | [Runbook](providers/mlflow/runbook.ipynb) | [Setup and limitations](providers/mlflow/README.md) · [Standalone Databricks/local migration notebook](providers/mlflow/03_databricks_export_migrate.ipynb) |
 
 1. Open the runbook in your IDE or Jupyter from the repository root.
