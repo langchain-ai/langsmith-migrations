@@ -20,6 +20,7 @@ from providers.langfuse.data.traces import (
     map_langfuse_to_langsmith,
     trace_from_observations,
 )
+from utils import langfuse as lf_utils
 from utils import langsmith as ls_utils
 
 
@@ -128,6 +129,30 @@ class TraceFromObservationsTest(unittest.TestCase):
         self.assertEqual(ts(llm1["start_time"]) - ts(root1["start_time"]), dt.timedelta(milliseconds=100))
         self.assertTrue(llm1["dotted_order"].startswith(root1["dotted_order"] + "."))
         self.assertEqual(root1["metadata"]["langfuse_start_time"], "2026-11-20T10:00:00.000Z")
+
+
+class ObservationPagingTest(unittest.TestCase):
+    def _iterate(self, pages):
+        with mock.patch.object(lf_utils, "lf_get", side_effect=pages) as lf_get:
+            rows = [o["id"] for o in lf_utils.lf_iter_observations(traceId="t1", limit=2)]
+        return rows, lf_get
+
+    def test_empty_page_with_cursor_does_not_end_the_listing(self):
+        rows, lf_get = self._iterate([
+            {"data": [{"id": "a"}, {"id": "b"}], "meta": {"cursor": "c1"}},
+            {"data": [], "meta": {"cursor": "c2", "comment": "empty page"}},
+            {"data": [{"id": "c"}], "meta": {}},
+        ])
+        self.assertEqual(rows, ["a", "b", "c"])
+        self.assertEqual(lf_get.call_args.kwargs["cursor"], "c2")
+
+    def test_repeated_cursor_ends_the_listing(self):
+        rows, lf_get = self._iterate([
+            {"data": [{"id": "a"}], "meta": {"cursor": "c1"}},
+            {"data": [], "meta": {"cursor": "c1"}},
+        ])
+        self.assertEqual(rows, ["a"])
+        self.assertEqual(lf_get.call_count, 2)
 
 
 class FetchTracesTest(unittest.TestCase):

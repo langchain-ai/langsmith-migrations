@@ -128,7 +128,8 @@ def lf_iter_observations(**params):
 
     Langfuse v4 reads traces through this endpoint; the v3 /api/public/traces
     endpoints are removed on Langfuse Cloud (410 Gone since 2026-11-16).
-    Results come newest first.
+    Results come newest first. A page can hold fewer rows than `limit`, or
+    none, while more follow, so only a missing cursor ends the listing.
     """
     cursor = None
     while True:
@@ -136,11 +137,11 @@ def lf_iter_observations(**params):
         if cursor:
             query["cursor"] = cursor
         page = lf_get("/api/public/v2/observations", **query)
-        rows = page.get("data") or []
-        yield from rows
-        cursor = (page.get("meta") or {}).get("cursor")
-        if not cursor or not rows:
+        yield from page.get("data") or []
+        next_cursor = (page.get("meta") or {}).get("cursor")
+        if not next_cursor or next_cursor == cursor:
             return
+        cursor = next_cursor
 
 
 def lf_supports_observations_v2() -> bool:
