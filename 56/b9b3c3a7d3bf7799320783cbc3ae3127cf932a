@@ -1,0 +1,22 @@
+utils/langfuse.py
+  s_91fb66cf97a3cd::t_208e33e946ff40 131-132,140-142,144
+tests/test_langfuse.py
+  s_91fb66cf97a3cd::t_5b7f62871b4629 23
+  s_91fb66cf97a3cd::t_f56f0863d198d9 134-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56b9b3c3a7d3bf7799320783cbc3ae3127cf932a",
+  "prompts": {},
+  "sessions": {
+    "s_91fb66cf97a3cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90c0e522-36f1-4067-9468-f6ef2dddf12a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "jacobkleiman-LC <jacob.kleiman@langchain.dev>"
+    }
+  }
+}
