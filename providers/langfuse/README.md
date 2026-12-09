@@ -39,7 +39,7 @@ repository root and select Langfuse.
 ## Updating application code: fetching prompts
 
 After the prompts are migrated, change the runtime calls that fetch and fill them.
-Checked against Langfuse Python SDK 5.2 and LangSmith SDK 0.16.
+Checked against Langfuse Python SDK 5.3 and LangSmith SDK 0.16.
 
 | Langfuse | LangSmith | Notes |
 | --- | --- | --- |
