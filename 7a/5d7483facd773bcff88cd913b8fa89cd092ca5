@@ -1,0 +1,21 @@
+providers/langfuse/README.md
+  s_91fb66cf97a3cd::t_7d796efae65b81 42
+providers/langfuse/runbook.ipynb
+  s_91fb66cf97a3cd::t_724948920d0331 157,164,169-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a5d7483facd773bcff88cd913b8fa89cd092ca5",
+  "prompts": {},
+  "sessions": {
+    "s_91fb66cf97a3cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90c0e522-36f1-4067-9468-f6ef2dddf12a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "jacobkleiman-LC <jacob.kleiman@langchain.dev>"
+    }
+  }
+}
