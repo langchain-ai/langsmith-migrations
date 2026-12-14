@@ -1,7 +1,7 @@
 # Migrating to LangSmith
 
 Migrate prompts, datasets, and traces from Langfuse, Arize (Phoenix or AX), or MLflow,
-then update your application to use LangSmith.
+and traces from Amazon Bedrock AgentCore, then update your application to use LangSmith.
 
 ## Setup
 
@@ -21,9 +21,12 @@ then update your application to use LangSmith.
    | Langfuse | `pip install -r requirements.txt` |
    | Arize Phoenix or Arize AX | `pip install -r requirements.txt` |
    | MLflow | `pip install -r providers/mlflow/requirements.txt` |
+   | Amazon Bedrock AgentCore | `pip install -r requirements.txt` |
 
    For MLflow, use Python 3.12 and follow the [provider setup guide](providers/mlflow/README.md)
    for local Databricks CLI authentication or execution directly on Databricks.
+   For AgentCore, configure AWS credentials and the read-only IAM permissions in the
+   [provider guide](providers/agentcore/README.md).
 
 ## Migrating Prompts, Datasets, and Traces
 
@@ -34,7 +37,7 @@ source .venv/bin/activate
 python -u migrate.py
 ```
 
-1. Select your source provider: Langfuse, Arize Phoenix, or MLflow.
+1. Select your source provider: Langfuse, Arize Phoenix, MLflow, or AgentCore.
    For Arize AX, export data from the [runbook](providers/phoenix/runbook.ipynb) (section 2.2) instead.
 2. Review the migration settings and follow the provider's confirmation prompts.
 
@@ -53,6 +56,7 @@ code to use LangSmith.
 | Langfuse | [Runbook](providers/langfuse/runbook.ipynb) | [What is migrated and updating prompt calls](providers/langfuse/README.md) |
 | Arize Phoenix and Arize AX | [Runbook](providers/phoenix/runbook.ipynb) | [What is migrated and mapping tables](providers/phoenix/README.md) |
 | MLflow | [Runbook](providers/mlflow/runbook.ipynb) | [Setup and limitations](providers/mlflow/README.md) · [Standalone Databricks/local migration notebook](providers/mlflow/03_databricks_export_migrate.ipynb) |
+| Amazon Bedrock AgentCore | [Runbook](providers/agentcore/runbook.ipynb) | [Mapping, IAM, limits and validation](providers/agentcore/README.md) |
 
 1. Open the runbook in your IDE or Jupyter from the repository root.
 2. Review its configuration, supported resources, and limitations.

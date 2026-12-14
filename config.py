@@ -18,6 +18,8 @@ LS_API_KEY = os.getenv("LANGSMITH_API_KEY")
 LS_ORG_ID = os.getenv("LANGSMITH_ORGANIZATION_ID")
 LS_BASE = os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
 LS_WORKSPACE_ID = os.getenv("LANGSMITH_WORKSPACE_ID")  # Optional: skip workspace creation
+LS_AGENT_ID = os.getenv("LANGSMITH_AGENT_ID")
+LS_AGENT_ENVIRONMENT = os.getenv("LANGSMITH_AGENT_ENVIRONMENT", "production")
 
 LF_HEADERS = {
     "Content-Type": "application/json",
@@ -36,6 +38,11 @@ INCLUDE_MODEL_IN_PROMPTS = (
 NUM_TRACES_TO_REPLAY = (
     int(os.getenv("NUM_TRACES_TO_REPLAY", "0"))
 )
+
+# AgentCore: AWS credentials come from the standard AWS credential chain.
+AWS_REGION = os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-west-2"
+AGENTCORE_LOOKBACK_HOURS = int(os.getenv("AGENTCORE_LOOKBACK_HOURS", "24"))
+AGENTCORE_RUNTIMES = [r.strip() for r in os.getenv("AGENTCORE_RUNTIMES", "").split(",") if r.strip()]
 
 # MLflow: authenticate outside the notebook/CLI; no source setup is required.
 MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "databricks")

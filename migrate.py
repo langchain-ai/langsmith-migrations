@@ -2,6 +2,7 @@ AVAILABLE_PROVIDERS = [
     "langfuse",
     "arize-phoenix",
     "mlflow",
+    "agentcore",
 ]
 
 ## ------------------------------------------------------------
@@ -70,6 +71,23 @@ def migrate(provider: str):
         if not migrate:
             return
         migrate_phoenix(projects)
+    elif provider == "agentcore":
+        from config import AGENTCORE_RUNTIMES, AWS_REGION
+        from providers.agentcore.main import exit_on_failure, migrate_agentcore
+        from utils.agentcore import agentcore_list_runtimes
+        display_config("AgentCore", "runtime")
+        runtimes = agentcore_list_runtimes()
+        if not runtimes:
+            print(f"No AgentCore runtime log groups matched in {AWS_REGION}.")
+            return
+        if not AGENTCORE_RUNTIMES:
+            print("AGENTCORE_RUNTIMES is not set, so every runtime endpoint below is included.")
+        for runtime in runtimes:
+            print(f"   • {runtime['name']}")
+        migrate = capture_user_selection("AWS", "AgentCore runtimes")
+        if not migrate:
+            return
+        exit_on_failure(migrate_agentcore(runtimes))
     
     
 def prompt_for_provider() -> str:

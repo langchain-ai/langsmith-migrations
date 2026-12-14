@@ -1,0 +1,142 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AgentCore runtimes that generate traces for the LangSmith AgentCore migration end-to-end test.
+
+Parameters:
+  CodeBucket:
+    Type: String
+  StrandsCodeKey:
+    Type: String
+  LangGraphCodeKey:
+    Type: String
+  NamePrefix:
+    Type: String
+    Default: lsmig
+  ModelId:
+    Type: String
+    Default: us.anthropic.claude-haiku-4-5-20251001-v1:0
+  Owner:
+    Type: String
+  Environment:
+    Type: String
+    Default: test
+  Product:
+    Type: String
+    Default: langsmith
+
+Resources:
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: bedrock-agentcore.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: agentcore-runtime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - logs:DescribeLogStreams
+                  - logs:DescribeLogGroups
+                  - logs:PutResourcePolicy
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*
+              - Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                  - xray:GetSamplingRules
+                  - xray:GetSamplingTargets
+                Resource: "*"
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: bedrock-agentcore
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                  - bedrock:Converse
+                  - bedrock:ConverseStream
+                Resource: "*"
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${CodeBucket}/*
+              - Effect: Allow
+                Action:
+                  - bedrock-agentcore:GetWorkloadAccessToken
+                  - bedrock-agentcore:GetWorkloadAccessTokenForJWT
+                  - bedrock-agentcore:GetWorkloadAccessTokenForUserId
+                Resource: "*"
+      Tags:
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: environment, Value: !Ref Environment}
+        - {Key: product, Value: !Ref Product}
+
+  StrandsRuntime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName: !Sub ${NamePrefix}_strands
+      RoleArn: !GetAtt ExecutionRole.Arn
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      AgentRuntimeArtifact:
+        CodeConfiguration:
+          Code: {S3: {Bucket: !Ref CodeBucket, Prefix: !Ref StrandsCodeKey}}
+          Runtime: PYTHON_3_13
+          EntryPoint: [opentelemetry-instrument, main.py]
+      EnvironmentVariables:
+        MODEL_ID: !Ref ModelId
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+  StrandsOptOutRuntime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName: !Sub ${NamePrefix}_strands_optout
+      RoleArn: !GetAtt ExecutionRole.Arn
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      AgentRuntimeArtifact:
+        CodeConfiguration:
+          Code: {S3: {Bucket: !Ref CodeBucket, Prefix: !Ref StrandsCodeKey}}
+          Runtime: PYTHON_3_13
+          EntryPoint: [opentelemetry-instrument, main.py]
+      EnvironmentVariables:
+        MODEL_ID: !Ref ModelId
+        AWS_GENAI_CONTENT_EXTRACTION_OPT_OUT: "true"
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+  LangGraphRuntime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName: !Sub ${NamePrefix}_langgraph
+      RoleArn: !GetAtt ExecutionRole.Arn
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      AgentRuntimeArtifact:
+        CodeConfiguration:
+          Code: {S3: {Bucket: !Ref CodeBucket, Prefix: !Ref LangGraphCodeKey}}
+          Runtime: PYTHON_3_13
+          EntryPoint: [opentelemetry-instrument, main.py]
+      EnvironmentVariables:
+        MODEL_ID: !Ref ModelId
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+Outputs:
+  StrandsRuntimeArn:
+    Value: !GetAtt StrandsRuntime.AgentRuntimeArn
+  StrandsOptOutRuntimeArn:
+    Value: !GetAtt StrandsOptOutRuntime.AgentRuntimeArn
+  LangGraphRuntimeArn:
+    Value: !GetAtt LangGraphRuntime.AgentRuntimeArn
