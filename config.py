@@ -42,6 +42,8 @@ NUM_TRACES_TO_REPLAY = (
 # AgentCore: AWS credentials come from the standard AWS credential chain.
 AWS_REGION = os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-west-2"
 AGENTCORE_LOOKBACK_HOURS = int(os.getenv("AGENTCORE_LOOKBACK_HOURS", "24"))
+AGENTCORE_START_TIME = os.getenv("AGENTCORE_START_TIME")
+AGENTCORE_END_TIME = os.getenv("AGENTCORE_END_TIME")
 AGENTCORE_RUNTIMES = [r.strip() for r in os.getenv("AGENTCORE_RUNTIMES", "").split(",") if r.strip()]
 
 # MLflow: authenticate outside the notebook/CLI; no source setup is required.

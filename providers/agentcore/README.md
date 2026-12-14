@@ -20,8 +20,8 @@ content is either on the spans or written separately as OTEL log records.
 For each runtime endpoint the migration:
 
 1. Finds the most recent `NUM_TRACES_TO_REPLAY` trace IDs in the last
-   `AGENTCORE_LOOKBACK_HOURS` with a CloudWatch Logs Insights query over the endpoint's
-   log group (`/aws/bedrock-agentcore/runtimes/<runtime-id>-<endpoint>`) and `aws/spans`.
+   `AGENTCORE_LOOKBACK_HOURS`, or between `AGENTCORE_START_TIME` and `AGENTCORE_END_TIME`
+   when set, with a CloudWatch Logs Insights query over the endpoint's log group (`/aws/bedrock-agentcore/runtimes/<runtime-id>-<endpoint>`) and `aws/spans`.
 2. Fetches the complete traces from X-Ray (`StartTraceRetrieval` / `ListRetrievedTraces`,
    OTEL format), 5 trace IDs per request.
 3. Reads the endpoint's `otel-rt-logs` stream and puts the GenAI prompt and response log
@@ -103,6 +103,8 @@ Details worth knowing:
    AWS_REGION=us-west-2
    AGENTCORE_RUNTIMES=order_agent,support_agent   # endpoint name prefixes; empty means all
    AGENTCORE_LOOKBACK_HOURS=24
+   # AGENTCORE_START_TIME=2026-12-01T00:00:00Z    # optional fixed window (ISO 8601, UTC if no offset);
+   # AGENTCORE_END_TIME=2026-12-02T00:00:00Z      # without a start, the lookback counts back from the end
    NUM_TRACES_TO_REPLAY=10                        # per endpoint, at most 1,000
 
    LANGSMITH_API_KEY=...
@@ -132,11 +134,14 @@ Then compare what was imported with what AgentCore recorded:
 python -m providers.agentcore.validate --runtime order_agent --limit 10 --wait 30
 ```
 
-The validator reads the same recent traces from AWS and checks every span against its
-LangSmith run: that the run exists, its parent, name, run type, error status, start time,
-thread, whether it has content when AgentCore captured some, and the trace's token total.
-Run it right after the migration, before new traffic arrives, so both pick the same traces.
-It exits with status 1 on any difference.
+The validator reads the same traces from AWS (same window and limit) and checks every span
+against its LangSmith run: that the run exists, its parent, name, run type, error status,
+start time, thread, whether it has content when AgentCore captured some, and the trace's
+token total. Run it right after the migration, before new traffic arrives, or pin both to
+the same `AGENTCORE_START_TIME`/`AGENTCORE_END_TIME`. If your client records the trace IDs
+it sends (as the support test below does), pass them with `--manifest` to also catch
+invocations AgentCore never recorded. It exits with status 1 on any difference, or when
+there are no traces to compare.
 
 ## Limits
 
@@ -157,6 +162,12 @@ It exits with status 1 on any difference.
   only records the HTTP request and the Bedrock calls. For LangGraph, call
   `LangchainInstrumentor().instrument()` (from `opentelemetry-instrumentation-langchain`) to
   get node, model and tool spans. Strands emits its own spans.
+  ADOT doesn't record the HTTP request body, so the root `POST /invocations` run has no
+  inputs or outputs; the agent run under it does. A request that fails before the agent
+  runs shows as an error run without a message unless the exception was recorded on the
+  span. Memory calls appear as `Bedrock AgentCore.*` runs and Gateway tool calls as MCP
+  client runs. Gateway and Lambda spans appear only if those services record spans in
+  the same trace.
 - **Re-running is safe, but a 409 isn't proof.** Run IDs come from span IDs, so running the
   migration again over the same traces returns HTTP 409 and those traces are reported as
   skipped rather than duplicated. A 409 means LangSmith already has runs with some of
@@ -204,3 +215,36 @@ aws cloudformation delete-stack --stack-name lsmig-agentcore-e2e
 
 The stack creates tagged IAM roles, three runtimes and an S3 bucket for the code bundles;
 deleting the stack doesn't empty or remove the bucket.
+
+### Support agents with Memory and Gateway
+
+`deploy.sh support` deploys a larger scenario closer to a production support desk, with
+synthetic customers and orders:
+
+- **Strands:** a supervisor with customer, order, help-center and escalation tools, plus a
+  refund specialist sub-agent called as a tool.
+- **LangGraph:** a triage node that routes to orders, refunds and general specialist
+  ReAct subgraphs.
+- Both keep conversation history in AgentCore Memory (Strands session manager,
+  `AgentCoreMemorySaver` checkpointer) and call carrier-tracking and inventory tools through
+  an AgentCore Gateway backed by a Lambda that times out 15% of the time.
+
+`seed_support.py` runs concurrent sessions of two to seven turns. The sessions cover
+refunds (eligible, ineligible, duplicate, over the order total), tracking, stock checks,
+policy questions, escalations, unknown IDs and turns without a customer ID, which the agents
+reject. Like a production client, it retries HTTP 500s. It gives every invocation its own
+W3C trace ID and writes them to a manifest, so the validator can check that every
+invocation was recorded and migrated:
+
+```bash
+OWNER=<you> AWS_REGION=us-west-2 providers/agentcore/e2e/deploy.sh support
+python providers/agentcore/e2e/support/seed_support.py <strands-arn> <langgraph-arn> \
+  --sessions 40 --manifest invocations.jsonl
+export AGENTCORE_RUNTIMES=lsmig_support_ NUM_TRACES_TO_REPLAY=1000 \
+  AGENTCORE_START_TIME=<before seeding> AGENTCORE_END_TIME=<after seeding>
+python -u migrate.py --provider agentcore
+python -m providers.agentcore.validate --runtime lsmig_support_ --limit 1000 --manifest invocations.jsonl
+aws cloudformation delete-stack --stack-name lsmig-agentcore-support
+```
+
+`LANGSMITH_AGENT_ENVIRONMENT` must be `local`, `development`, `staging` or `production`.

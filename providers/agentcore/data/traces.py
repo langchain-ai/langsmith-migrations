@@ -8,7 +8,9 @@ import time
 import requests
 
 from config import (
+    AGENTCORE_END_TIME,
     AGENTCORE_LOOKBACK_HOURS,
+    AGENTCORE_START_TIME,
     LS_AGENT_ENVIRONMENT,
     LS_AGENT_ID,
     LS_API_KEY,
@@ -332,6 +334,25 @@ def post_otlp(body: bytes, headers: dict, max_retries: int = 4) -> tuple[str, st
     return "failed", detail
 
 
+def _parse_time(value: str) -> dt.datetime:
+    parsed = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.timezone.utc)
+
+
+def source_window(now: dt.datetime) -> tuple[int, int, str]:
+    """Epoch-second bounds of the traces to read: AGENTCORE_START_TIME/END_TIME, else the lookback."""
+    end = _parse_time(AGENTCORE_END_TIME) if AGENTCORE_END_TIME else now
+    if AGENTCORE_START_TIME:
+        start = _parse_time(AGENTCORE_START_TIME)
+        label = f"between {start.isoformat()} and {end.isoformat()}"
+    else:
+        start = end - dt.timedelta(hours=AGENTCORE_LOOKBACK_HOURS)
+        label = f"in the {AGENTCORE_LOOKBACK_HOURS}h before {end.isoformat()}" if AGENTCORE_END_TIME else f"in the last {AGENTCORE_LOOKBACK_HOURS}h"
+    if start >= end:
+        raise ValueError(f"AgentCore trace window is empty: {start.isoformat()} is not before {end.isoformat()}")
+    return int(start.timestamp()), int(end.timestamp()), label
+
+
 def default_project_name(runtime: dict) -> str:
     return f"agentcore-{runtime['name']}"
 
@@ -343,12 +364,11 @@ def migrate_traces(runtime: dict, project_name: str | None = None, now: dt.datet
         print("        ! NUM_TRACES_TO_REPLAY is 0 (or unset), so no traces will be replayed. Set it in .env.")
         return {"requested": 0, "found": 0, "imported": 0, "duplicates": 0, "failed": []}
     now = now or dt.datetime.now(dt.timezone.utc)
-    end = int(now.timestamp())
-    start = end - AGENTCORE_LOOKBACK_HOURS * 3600
+    start, end, window = source_window(now)
     project_name = project_name or default_project_name(runtime)
 
     trace_ids = find_recent_trace_ids(runtime["log_group"], start, end, limit)
-    print(f"        • found {len(trace_ids)} trace(s) in the last {AGENTCORE_LOOKBACK_HOURS}h (limit {limit})")
+    print(f"        • found {len(trace_ids)} trace(s) {window} (limit {limit})")
     if not trace_ids:
         return {"requested": limit, "found": 0, "imported": 0, "duplicates": 0, "failed": []}
     traces = [t for t in retrieve_traces(trace_ids, start, end) if t["spans"]]

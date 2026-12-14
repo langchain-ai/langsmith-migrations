@@ -1,0 +1,247 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Prod-like AgentCore support agents (Strands and LangGraph) with Memory and Gateway, for the LangSmith migration test.
+
+Parameters:
+  CodeBucket:
+    Type: String
+  StrandsCodeKey:
+    Type: String
+  LangGraphCodeKey:
+    Type: String
+  ToolsCodeKey:
+    Type: String
+  NamePrefix:
+    Type: String
+    Default: lsmig
+  ModelId:
+    Type: String
+    Default: us.anthropic.claude-haiku-4-5-20251001-v1:0
+  Owner:
+    Type: String
+  Environment:
+    Type: String
+    Default: test
+  Product:
+    Type: String
+    Default: langsmith
+
+Resources:
+  Memory:
+    Type: AWS::BedrockAgentCore::Memory
+    Properties:
+      Name: !Sub ${NamePrefix}_support_memory
+      EventExpiryDuration: 7
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+  ToolsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Tags:
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: environment, Value: !Ref Environment}
+        - {Key: product, Value: !Ref Product}
+
+  ToolsFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub ${NamePrefix}-support-tools
+      Runtime: python3.13
+      Handler: handler.handler
+      Role: !GetAtt ToolsRole.Arn
+      Timeout: 15
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref ToolsCodeKey}
+      Tags:
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: environment, Value: !Ref Environment}
+        - {Key: product, Value: !Ref Product}
+
+  GatewayRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock-agentcore.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke-tools
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ToolsFunction.Arn
+      Tags:
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: environment, Value: !Ref Environment}
+        - {Key: product, Value: !Ref Product}
+
+  Gateway:
+    Type: AWS::BedrockAgentCore::Gateway
+    Properties:
+      Name: !Sub ${NamePrefix}-support-gateway
+      ProtocolType: MCP
+      AuthorizerType: AWS_IAM
+      RoleArn: !GetAtt GatewayRole.Arn
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+  GatewayTarget:
+    Type: AWS::BedrockAgentCore::GatewayTarget
+    Properties:
+      Name: SupportTools
+      GatewayIdentifier: !GetAtt Gateway.GatewayIdentifier
+      CredentialProviderConfigurations:
+        - CredentialProviderType: GATEWAY_IAM_ROLE
+      TargetConfiguration:
+        Mcp:
+          Lambda:
+            LambdaArn: !GetAtt ToolsFunction.Arn
+            ToolSchema:
+              InlinePayload:
+                - Name: track_shipment
+                  Description: Get the latest carrier scan and ETA for a shipped order.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      order_id: {Type: string, Description: Order ID}
+                      carrier: {Type: string, Description: Carrier name}
+                    Required: [order_id, carrier]
+                - Name: check_inventory
+                  Description: Check whether a product SKU is in stock.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      sku: {Type: string, Description: Product SKU}
+                    Required: [sku]
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock-agentcore.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: agentcore-runtime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - logs:DescribeLogStreams
+                  - logs:DescribeLogGroups
+                  - logs:PutResourcePolicy
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*
+              - Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                  - xray:GetSamplingRules
+                  - xray:GetSamplingTargets
+                Resource: "*"
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: bedrock-agentcore
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                  - bedrock:Converse
+                  - bedrock:ConverseStream
+                Resource: "*"
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${CodeBucket}/*
+              - Effect: Allow
+                Action:
+                  - bedrock-agentcore:CreateEvent
+                  - bedrock-agentcore:GetEvent
+                  - bedrock-agentcore:ListEvents
+                  - bedrock-agentcore:DeleteEvent
+                  - bedrock-agentcore:ListSessions
+                  - bedrock-agentcore:RetrieveMemoryRecords
+                  - bedrock-agentcore:ListMemoryRecords
+                  - bedrock-agentcore:GetMemory
+                Resource: !GetAtt Memory.MemoryArn
+              - Effect: Allow
+                Action: bedrock-agentcore:InvokeGateway
+                Resource: !GetAtt Gateway.GatewayArn
+              - Effect: Allow
+                Action:
+                  - bedrock-agentcore:GetWorkloadAccessToken
+                  - bedrock-agentcore:GetWorkloadAccessTokenForJWT
+                  - bedrock-agentcore:GetWorkloadAccessTokenForUserId
+                Resource: "*"
+      Tags:
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: environment, Value: !Ref Environment}
+        - {Key: product, Value: !Ref Product}
+
+  StrandsRuntime:
+    Type: AWS::BedrockAgentCore::Runtime
+    DependsOn: GatewayTarget
+    Properties:
+      AgentRuntimeName: !Sub ${NamePrefix}_support_strands
+      RoleArn: !GetAtt ExecutionRole.Arn
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      AgentRuntimeArtifact:
+        CodeConfiguration:
+          Code: {S3: {Bucket: !Ref CodeBucket, Prefix: !Ref StrandsCodeKey}}
+          Runtime: PYTHON_3_13
+          EntryPoint: [opentelemetry-instrument, main.py]
+      EnvironmentVariables:
+        MODEL_ID: !Ref ModelId
+        MEMORY_ID: !GetAtt Memory.MemoryId
+        GATEWAY_URL: !GetAtt Gateway.GatewayUrl
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+  LangGraphRuntime:
+    Type: AWS::BedrockAgentCore::Runtime
+    DependsOn: GatewayTarget
+    Properties:
+      AgentRuntimeName: !Sub ${NamePrefix}_support_langgraph
+      RoleArn: !GetAtt ExecutionRole.Arn
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      AgentRuntimeArtifact:
+        CodeConfiguration:
+          Code: {S3: {Bucket: !Ref CodeBucket, Prefix: !Ref LangGraphCodeKey}}
+          Runtime: PYTHON_3_13
+          EntryPoint: [opentelemetry-instrument, main.py]
+      EnvironmentVariables:
+        MODEL_ID: !Ref ModelId
+        MEMORY_ID: !GetAtt Memory.MemoryId
+        GATEWAY_URL: !GetAtt Gateway.GatewayUrl
+      Tags: {owner: !Ref Owner, environment: !Ref Environment, product: !Ref Product}
+
+Outputs:
+  StrandsRuntimeArn:
+    Value: !GetAtt StrandsRuntime.AgentRuntimeArn
+  LangGraphRuntimeArn:
+    Value: !GetAtt LangGraphRuntime.AgentRuntimeArn
+  GatewayUrl:
+    Value: !GetAtt Gateway.GatewayUrl

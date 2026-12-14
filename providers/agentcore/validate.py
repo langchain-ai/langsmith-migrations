@@ -1,23 +1,27 @@
 """Compare AgentCore traces with what the migration wrote to LangSmith.
 
     python -m providers.agentcore.validate --runtime <runtime-endpoint-prefix> [--limit N] [--project-id ID]
+        [--manifest invocations.jsonl]
 
-Reads the same recent traces the migration reads, then checks every span against its
-LangSmith run: presence, parent, name, run type, error status, start time, thread,
-captured content, and the trace's token total. Run it right after the migration, before
-new traffic arrives, so both pick the same most recent traces.
+Reads the same traces the migration reads (the same window and limit), then checks every span
+against its LangSmith run: presence, parent, name, run type, error status, start time, thread,
+captured content, and the trace's token total. Run it right after the migration, before new
+traffic arrives, or pin the window with AGENTCORE_START_TIME/AGENTCORE_END_TIME. With
+--manifest (a JSONL file of the trace IDs your client sent, such as the support test's), it
+also reports invocations AgentCore never recorded and traces nobody expected.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import sys
 import time
+from collections import Counter
 
 import requests
 
 from config import (
-    AGENTCORE_LOOKBACK_HOURS,
     LS_AGENT_ENVIRONMENT,
     LS_AGENT_ID,
     LS_API_KEY,
@@ -31,6 +35,7 @@ from providers.agentcore.data.traces import (
     LLM_OPERATIONS,
     duplicate_llm_spans,
     payload_events_by_span,
+    source_window,
 )
 from utils.agentcore import (
     agentcore_list_runtimes,
@@ -171,10 +176,32 @@ def compare_trace(trace: dict, runs: list[dict], root_tokens: int | None, payloa
     return problems
 
 
-def validate_runtime(runtime: dict, project_id: str, limit: int) -> bool:
+def load_manifest(path: str | None) -> dict[str, set[str]]:
+    """Trace IDs a client sent, by runtime ID, from a JSONL file with runtime and trace_id fields."""
+    if not path:
+        return {}
+    expected: dict[str, set[str]] = {}
+    with open(path) as f:
+        for line in f:
+            if line.strip():
+                entry = json.loads(line)
+                expected.setdefault(entry["runtime"], set()).add(to_otel_trace_id(entry["trace_id"]))
+    return expected
+
+
+def _summarize(runs: list[dict], roots: list[dict]) -> str:
+    kinds = Counter(r.get("run_type") for r in runs)
+    errors = sum(r.get("status") == "error" for r in runs)
+    threads = {r.get("thread_id") for r in runs if r.get("is_root") and r.get("thread_id")}
+    tokens = sum(r.get("total_tokens") or 0 for r in roots)
+    shifted = sum(bool((r.get("metadata") or {}).get("agentcore_start_time")) for r in runs)
+    kinds_text = ", ".join(f"{n} {k}" for k, n in kinds.most_common())
+    return f"{len(runs)} run(s) ({kinds_text}); {errors} error run(s); {len(threads)} thread(s); {tokens} token(s); {shifted} time-shifted"
+
+
+def validate_runtime(runtime: dict, project_id: str, limit: int, expected: set[str] | None = None) -> bool:
     now = dt.datetime.now(dt.timezone.utc)
-    end = int(now.timestamp())
-    start = end - AGENTCORE_LOOKBACK_HOURS * 3600
+    start, end, window = source_window(now)
     trace_ids = find_recent_trace_ids(runtime["log_group"], start, end, limit)
     traces = [t for t in retrieve_traces(trace_ids, start, end) if t["spans"]]
     for trace in traces:
@@ -191,16 +218,32 @@ def validate_runtime(runtime: dict, project_id: str, limit: int) -> bool:
         runs_by_trace.setdefault((run.get("metadata") or {}).get("OTEL_TRACE_ID", ""), []).append(run)
     tokens_by_trace = {(r.get("metadata") or {}).get("OTEL_TRACE_ID", ""): r.get("total_tokens") for r in roots}
 
-    print(f"\n-  {runtime['name']}: {len(traces)} trace(s), {sum(len(t['spans']) for t in traces)} span(s)")
-    passed = len(traces) == len(trace_ids)
-    if not passed:
+    print(f"\n-  {runtime['name']}: {len(traces)} trace(s), {sum(len(t['spans']) for t in traces)} span(s) {window}")
+    passed = bool(traces) and len(traces) == len(trace_ids)
+    if not traces:
+        print("   ! no AgentCore traces to compare")
+    elif len(traces) != len(trace_ids):
         print(f"   ! X-Ray returned {len(traces)} of {len(trace_ids)} trace(s)")
+    if expected is not None:
+        found = set(trace_ids)
+        unrecorded, unexpected = sorted(expected - found), sorted(found - expected)
+        print(f"   • manifest: {len(expected)} invocation trace(s), {len(expected & found)} found in AgentCore")
+        if unrecorded:
+            print(f"   ! {len(unrecorded)} manifest trace(s) not in AgentCore: {', '.join(unrecorded[:20])}")
+        if unexpected:
+            print(f"   ! {len(unexpected)} AgentCore trace(s) not in the manifest: {', '.join(unexpected[:20])}")
+        passed = passed and not unrecorded and not unexpected
+    matched_runs, matched_roots = [], []
     for trace in traces:
-        problems = compare_trace(trace, runs_by_trace.get(trace["id"], []), tokens_by_trace.get(trace["id"]), payloads)
+        trace_runs = runs_by_trace.get(trace["id"], [])
+        matched_runs.extend(trace_runs)
+        matched_roots.extend(r for r in roots if (r.get("metadata") or {}).get("OTEL_TRACE_ID") == trace["id"])
+        problems = compare_trace(trace, trace_runs, tokens_by_trace.get(trace["id"]), payloads)
         print(f"   {'+' if not problems else '!'} {trace['id']}: {len(trace['spans'])} span(s)")
         for problem in problems:
             print(f"       - {problem}")
         passed = passed and not problems
+    print(f"   • LangSmith: {_summarize(matched_runs, matched_roots)}")
     return passed
 
 
@@ -210,6 +253,7 @@ def main(argv=None) -> int:
     parser.add_argument("--limit", type=int, default=int(NUM_TRACES_TO_REPLAY or 0) or 10)
     parser.add_argument("--project-id", help="LangSmith tracing project ID (default: from LANGSMITH_AGENT_ID)")
     parser.add_argument("--wait", type=int, default=0, help="seconds to wait for ingestion first")
+    parser.add_argument("--manifest", help="JSONL file of the trace IDs a client sent (runtime and trace_id fields)")
     args = parser.parse_args(argv)
     runtimes = [r for r in agentcore_list_runtimes() if not args.runtime or any(r["name"].startswith(p) for p in args.runtime)]
     if not runtimes:
@@ -217,10 +261,12 @@ def main(argv=None) -> int:
         return 1
     if args.wait:
         time.sleep(args.wait)
+    manifest = load_manifest(args.manifest)
     results = []
     for runtime in runtimes:
         project_id = args.project_id or resolve_project_id(f"agentcore-{runtime['name']}")
-        results.append(validate_runtime(runtime, project_id, args.limit))
+        expected = next((ids for rid, ids in manifest.items() if runtime["name"].startswith(rid)), set()) if args.manifest else None
+        results.append(validate_runtime(runtime, project_id, args.limit, expected))
     print("\n+  All traces match." if all(results) else "\n!  Differences found.")
     return 0 if all(results) else 1
 

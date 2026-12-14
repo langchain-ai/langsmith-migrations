@@ -372,3 +372,26 @@ class CompareTraceTest(unittest.TestCase):
         self.assertTrue(any("have no run: 00000000000000a5" in p for p in problems))
         self.assertTrue(any("trace tokens 1500" in p for p in problems))
         self.assertTrue(any("trace tokens None" in p for p in validate.compare_trace(trace, runs, None, {})))
+
+
+class SourceWindowTest(unittest.TestCase):
+    def window(self, start=None, end=None, hours=24):
+        with mock.patch.multiple(traces, AGENTCORE_START_TIME=start, AGENTCORE_END_TIME=end, AGENTCORE_LOOKBACK_HOURS=hours):
+            return traces.source_window(NOW)
+
+    def test_lookback_ends_now(self):
+        start, end, _ = self.window(hours=6)
+        self.assertEqual((start, end), (int(NOW.timestamp()) - 6 * 3600, int(NOW.timestamp())))
+
+    def test_fixed_window(self):
+        start, end, _ = self.window("2026-12-13T08:00:00Z", "2026-12-13T09:30:00+00:00")
+        self.assertEqual(end - start, 5400)
+        self.assertEqual(start, int(dt.datetime(2026, 12, 13, 8, tzinfo=dt.timezone.utc).timestamp()))
+
+    def test_end_time_with_lookback(self):
+        start, end, _ = self.window(end="2026-12-13T09:00:00", hours=2)
+        self.assertEqual(end - start, 7200)
+
+    def test_empty_window_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.window("2026-12-13T10:00:00Z", "2026-12-13T09:00:00Z")
