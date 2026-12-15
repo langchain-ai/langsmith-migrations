@@ -81,7 +81,11 @@ def query_runs(body: dict) -> list[dict]:
     runs, cursor = [], None
     while True:
         page = dict(body, **({"cursor": cursor} if cursor else {}))
-        resp = requests.post(url, headers=_headers(), json=page, timeout=60)
+        for attempt in range(4):
+            resp = requests.post(url, headers=_headers(), json=page, timeout=60)
+            if resp.status_code < 500 or attempt == 3:
+                break
+            time.sleep(2 ** attempt)
         resp.raise_for_status()
         data = resp.json()
         runs.extend(data["items"])
