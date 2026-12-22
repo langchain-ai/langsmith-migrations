@@ -8,11 +8,14 @@ Two ways, chosen by ``GECX_SEND_API``:
   timestamps, encodes them as OTLP protobuf and posts them to ``/otel/v1/traces``, the
   root span first (see ``send_trace``).
 
-Both give a span the same run ID, so LangSmith refuses a turn already sent through either.
+Each gives a turn the same run IDs every time, so a turn already exported is refused (HTTP
+409) and counted as such. The two ways use different run IDs (see ``run_id_of``), so keep
+to one for a destination.
 """
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import random
 import time
@@ -21,7 +24,7 @@ import uuid
 import requests
 from requests.adapters import HTTPAdapter
 
-from providers.gecx.convert import METADATA, SpanRecord
+from providers.gecx.convert import METADATA, SpanRecord, iso_time
 
 SCOPE_NAME = "langsmith.gecx"
 SCOPE_VERSION = "0.1.0"
@@ -218,19 +221,34 @@ def send_trace(records: list[SpanRecord], headers: dict, base_url: str = "https:
 # --- LangSmith's own run ingestion (POST /runs/multipart) ------------------------------
 #
 # The same spans, sent as LangSmith runs instead of OTLP. The OTLP endpoint turns span
-# attributes into run fields; here the sender does that itself, producing the same run IDs,
-# names, types, inputs, outputs, metadata, tags, token counts and threads, so the validator
-# and the deduplication by run ID work the same for both.
+# attributes into run fields; here the sender does that itself, producing the same names,
+# types, inputs, outputs, metadata, tags, token counts and threads, so the validator works
+# the same for both. Run IDs differ: see run_id_of.
 
 
-def run_id_of(span_id: str) -> str:
-    """The run ID LangSmith gives an OTLP span, so both ways of sending agree."""
+def otlp_run_id_of(span_id: str) -> str:
+    """The run ID LangSmith's OTLP endpoint gives a span: its 8-byte span ID, zero-padded."""
     return str(uuid.UUID("0" * 16 + span_id))
 
 
-def _time(ns: int) -> str:
-    moment = dt.datetime.fromtimestamp(ns // 10**9, tz=dt.timezone.utc).replace(microsecond=(ns % 10**9) // 1000)
-    return moment.isoformat().replace("+00:00", "Z")
+def run_id_of(record: SpanRecord) -> str:
+    """A UUID v7 for the span, the same every time the turn is exported.
+
+    LangSmith recommends UUID v7 run IDs: the first 48 bits are the span's start in
+    milliseconds, so a trace's runs sort by time. The other 74 bits come from a hash of the
+    trace and span IDs, which are derived from the source. The time is when GECX started the
+    span, even when the export moved the trace (``--replay-timestamps``), so replaying a turn
+    again gives the same IDs. With 74 hashed bits, IDs stay unique far beyond the billions of
+    runs at which the OTLP endpoint's 64-bit IDs start colliding.
+    """
+    milliseconds = (record.source_start_ns // 1_000_000) & (2**48 - 1)
+    digest = hashlib.sha256(bytes.fromhex(record.trace_id) + bytes.fromhex(record.span_id)).digest()
+    rand_a = int.from_bytes(digest[:2], "big") & 0x0FFF
+    rand_b = int.from_bytes(digest[2:10], "big") & (2**62 - 1)
+    return str(uuid.UUID(int=milliseconds << 80 | 0x7 << 76 | rand_a << 64 | 0b10 << 62 | rand_b))
+
+
+_time = iso_time
 
 
 def _json_field(value, key: str):
@@ -243,8 +261,12 @@ def _json_field(value, key: str):
     return parsed if isinstance(parsed, dict) else {key: parsed}
 
 
-def run_of_record(record: SpanRecord, dotted_order: str, trace_run_id: str, destination: dict) -> dict:
-    """One span as a LangSmith run payload, with inputs, outputs and events still inline."""
+def run_of_record(record: SpanRecord, dotted_order: str, trace_run_id: str, destination: dict,
+                  run_ids: dict[str, str]) -> dict:
+    """One span as a LangSmith run payload, with inputs, outputs and events still inline.
+
+    ``run_ids`` maps the trace's span IDs to run IDs.
+    """
     attributes = record.attributes
     metadata = {key[len(METADATA):]: value for key, value in attributes.items() if key.startswith(METADATA)}
     metadata["OTEL_TRACE_ID"], metadata["OTEL_SPAN_ID"] = record.trace_id, record.span_id
@@ -260,7 +282,7 @@ def run_of_record(record: SpanRecord, dotted_order: str, trace_run_id: str, dest
         metadata["usage_metadata"] = usage
     tags = attributes.get("langsmith.span.tags")
     run = {
-        "id": run_id_of(record.span_id),
+        "id": run_ids[record.span_id],
         "trace_id": trace_run_id,
         "dotted_order": dotted_order,
         "name": record.name,
@@ -274,7 +296,7 @@ def run_of_record(record: SpanRecord, dotted_order: str, trace_run_id: str, dest
         **destination,
     }
     if record.parent_span_id:
-        run["parent_run_id"] = run_id_of(record.parent_span_id)
+        run["parent_run_id"] = run_ids[record.parent_span_id]
     if record.status == "ERROR":
         run["error"] = record.status_message or "error"
         run["status"] = "error"
@@ -289,20 +311,21 @@ def run_of_record(record: SpanRecord, dotted_order: str, trace_run_id: str, dest
 def runs_of_trace(records: list[SpanRecord], destination: dict) -> list[dict]:
     """The runs of one trace, parents before children, each with its dotted order."""
     by_span = {record.span_id: record for record in records}
+    run_ids = {record.span_id: run_id_of(record) for record in records}
     dotted: dict[str, str] = {}
 
     def order_of(record: SpanRecord) -> str:
         if record.span_id not in dotted:
             own = dt.datetime.fromtimestamp(record.start_ns // 10**9, tz=dt.timezone.utc).strftime("%Y%m%dT%H%M%S")
-            own += f"{(record.start_ns % 10**9) // 1000:06d}Z{run_id_of(record.span_id)}"
+            own += f"{(record.start_ns % 10**9) // 1000:06d}Z{run_ids[record.span_id]}"
             parent = by_span.get(record.parent_span_id) if record.parent_span_id else None
             dotted[record.span_id] = f"{order_of(parent)}.{own}" if parent else own
         return dotted[record.span_id]
 
     root = next((record for record in records if record.parent_span_id is None), records[0])
-    trace_run_id = run_id_of(root.span_id)
+    trace_run_id = run_ids[root.span_id]
     ordered = sorted(records, key=lambda record: order_of(record).count("."))
-    return [run_of_record(record, order_of(record), trace_run_id, destination) for record in ordered]
+    return [run_of_record(record, order_of(record), trace_run_id, destination, run_ids) for record in ordered]
 
 
 def encode_multipart(runs: list[dict]) -> tuple[bytes, str]:

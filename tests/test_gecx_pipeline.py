@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import sys
 import unittest
+import uuid
 from pathlib import Path
 from unittest import mock
 
@@ -628,12 +629,12 @@ class RunsApiTests(unittest.TestCase):
     def records(self):
         return convert.convert_turn(turns()[0])
 
-    def test_runs_keep_the_otlp_run_ids_and_hierarchy(self):
+    def test_runs_have_uuid7_ids_and_keep_the_hierarchy(self):
         records = self.records()
         runs = sender.runs_of_trace(records, {"session_name": "proj"})
         root = runs[0]
-        self.assertEqual(root["id"], sender.run_id_of(records[0].span_id))
-        self.assertEqual(root["id"], "00000000-0000-0000-" + records[0].span_id[:4] + "-" + records[0].span_id[4:])
+        self.assertEqual(root["id"], sender.run_id_of(records[0]))
+        self.assertEqual(uuid.UUID(root["id"]).version, 7)
         self.assertNotIn("parent_run_id", root)
         by_id = {run["id"]: run for run in runs}
         for run in runs:

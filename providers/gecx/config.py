@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 
 from providers.gecx.convert import Options
+from providers.gecx.redact import Redaction, load_patterns
 
 
 def _list(name: str) -> list[str]:
@@ -61,3 +62,15 @@ CONVERT_OPTIONS = Options(
     guardrail_reply_as_model_run=_flag("GECX_GUARDRAIL_REPLY_AS_MODEL_RUN", True),
     fail_turn_on_step_error=_flag("GECX_FAIL_TURN_ON_STEP_ERROR", False),
 )
+
+# What to hide before sending, with the LangSmith SDK's own setting names; see redact.py.
+# GECX_REDACT_PATTERNS is a JSON file of {"pattern": <regex>, "replace": <text>} entries.
+REDACTION = Redaction(
+    hide_inputs=_flag("LANGSMITH_HIDE_INPUTS", False),
+    hide_outputs=_flag("LANGSMITH_HIDE_OUTPUTS", False),
+    patterns=load_patterns(os.getenv("GECX_REDACT_PATTERNS")),
+)
+
+# Move turns older than LangSmith's 24-hour window to just before now, keeping their order
+# and durations, with each run's original start in gecx_start_time metadata (--replay-timestamps).
+GECX_REPLAY_TIMESTAMPS = _flag("GECX_REPLAY_TIMESTAMPS", False)

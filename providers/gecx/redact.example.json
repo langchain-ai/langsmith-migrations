@@ -1,0 +1,6 @@
+[
+  {"pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "replace": "<email>"},
+  {"pattern": "\\b(?:\\d[ -]?){12,18}\\d\\b", "replace": "<card-number>"},
+  {"pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b", "replace": "<ssn>"},
+  {"pattern": "(?<!\\d)(?:\\+?1[ .-]?)?\\(?\\d{3}\\)?[ .-]?\\d{3}[ .-]?\\d{4}(?!\\d)", "replace": "<phone>"}
+]

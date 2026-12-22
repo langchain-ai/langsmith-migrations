@@ -35,8 +35,8 @@ from providers.gecx import config  # noqa: E402
 from providers.gecx.convert import parse_timestamp_ns, turns_of_conversation  # noqa: E402
 from providers.gecx.main import export_batches  # noqa: E402
 from providers.gecx.sender import (  # noqa: E402
-    describe_destination, destination_headers, encode_request, post_otlp, runs_destination, send_trace,
-    send_trace_runs,
+    describe_destination, destination_headers, encode_request, otlp_run_id_of, post_otlp, run_id_of, runs_destination,
+    send_trace, send_trace_runs,
 )
 from providers.gecx.validate import _headers, compare_turn, query_runs, resolve_project_id  # noqa: E402
 
@@ -76,9 +76,6 @@ def shifted(value, delta_ns: int):
     return value
 
 
-def run_id(span_id: str) -> str:
-    """The LangSmith run ID for an OTel span ID."""
-    return str(uuid.UUID("0" * 16 + span_id))
 
 
 class CountingSession(requests.Session):
@@ -196,7 +193,8 @@ def main(argv=None) -> int:
                     traces[records[0].trace_id] = records
                 for record in records:
                     attributes = record.attributes
-                    sent[run_id(record.span_id)] = (
+                    run_id = run_id_of(record) if args.api == "runs" else otlp_run_id_of(record.span_id)
+                    sent[run_id] = (
                         attributes.get("langsmith.metadata.session_id"), attributes.get("langsmith.metadata.gecx_turn_index"),
                         attributes.get("langsmith.span.kind"), record.parent_span_id is None, len(records),
                     )

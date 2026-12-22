@@ -89,8 +89,8 @@ Details worth knowing:
 - **Request URLs lose their query string.** OpenAPI tool spans record the URL that was
   called. Only the scheme, host and path are kept, because the query can carry an API key
   and the arguments are on the run already.
-- **Content is sent as recorded.** Nothing is redacted. If the app uses GECX's redaction
-  settings, the export contains what GECX stored.
+- **Content is sent as recorded unless you redact it.** See [Redaction](#redaction). If
+  the app uses GECX's own redaction settings, the export starts from what GECX stored.
 
 ## Setup
 
@@ -123,6 +123,10 @@ Details worth knowing:
    | `GECX_LOOKBACK_HOURS` | Window for a one-off run. Default 24 |
    | `GECX_SETTLE_SECONDS` | How long after a conversation's last turn before it is exported. Default 120 |
    | `GECX_WORKERS` | Conversations read and sent at the same time (`--workers`). Default 8. A conversation's turns are always sent in order |
+   | `GECX_STATE` | Where `--loop` keeps its position (`--state-file`): a file, or `gs://<bucket>/<object>` for a scheduled job. Default `.gecx-export-state.json` |
+   | `LANGSMITH_HIDE_INPUTS`, `LANGSMITH_HIDE_OUTPUTS` | `true` drops every run's inputs or outputs, as in the LangSmith SDK. See [Redaction](#redaction) |
+   | `GECX_REDACT_PATTERNS` | JSON file of regular expressions to mask before sending. See [Redaction](#redaction) |
+   | `GECX_REPLAY_TIMESTAMPS` | `true` is `--replay-timestamps`: send turns older than 24 hours, moved to just before now. See [Exporting history](#exporting-history) |
    | `GECX_SEND_API` | `runs` (default): LangSmith's run ingestion endpoint, one request per turn. `otel`: its OpenTelemetry endpoint, which drops a few runs; see "Limits" |
    | `GECX_SPANS_PER_REQUEST` | With `GECX_SEND_API=otel` only: most spans per request after a trace's root span, which always goes on its own. Default 0: all of them in one request, so two requests per turn. Smaller requests lose fewer runs but need more requests |
 
@@ -167,6 +171,74 @@ A turn whose stored data can't be parsed is listed there under `unconvertible` r
 blocking the loop. `--loop` can't be combined with `--limit`, `--conversation` or `--until`,
 and `--dry-run` never changes the state file.
 
+### Exporting history
+
+LangSmith only accepts traces that started in the last 24 hours. To export older turns,
+add `--replay-timestamps` and a window of at most 23 hours:
+
+```bash
+python -m providers.gecx.main --project <gcp-project> --app <app-id> \
+  --since 2026-12-01T00:00:00Z --until 2026-12-01T23:00:00Z --replay-timestamps
+```
+
+The whole window is moved so that its end is a minute before now. Turns keep their spacing
+within and across conversations, and every run keeps its GECX start in `gecx_start_time`
+metadata. Run IDs come from the GECX times, so replaying the same window again sends
+nothing twice. Export a longer history one day per run; days exported in different runs
+then overlap in LangSmith's time axis, so filter on `gecx_start_time` to tell them apart.
+This is the same approach as the MLflow and AgentCore providers. Not for `--loop`.
+
+### Running it as a scheduled job
+
+`providers/gecx/Dockerfile` builds an image that runs one loop pass and exits, keeping its
+position in `GECX_STATE`. Schedule it every few minutes (Cloud Run job with Cloud Scheduler,
+or any cron). Nothing secret is in the image; give it the settings as environment variables
+and the LangSmith key from a secret store.
+
+```bash
+docker build -f providers/gecx/Dockerfile -t gecx-export .   # from the repository root
+gcloud run jobs deploy gecx-export --image <registry>/gecx-export --region <region> \
+  --service-account <exporter-sa> --task-timeout 15m --max-retries 0 \
+  --set-env-vars GECX_PROJECT=<gcp-project>,GECX_APPS=<app-id>,GECX_STATE=gs://<bucket>/gecx/state.json \
+  --set-secrets LANGSMITH_API_KEY=<secret>:latest \
+  --args=--reader,bigquery,--bq-dataset,<dataset>
+gcloud scheduler jobs create http gecx-export-every-5m --location <region> --schedule "*/5 * * * *" \
+  --uri "https://run.googleapis.com/v2/projects/<gcp-project>/locations/<region>/jobs/gecx-export:run" \
+  --http-method POST --oauth-service-account-email <scheduler-sa>
+```
+
+The service account needs the read roles in [Setup](#setup) and
+`roles/storage.objectUser` on the state bucket. If two runs overlap, the one that saves
+second leaves the position alone: each save only succeeds if the object is unchanged since
+the run read it. The next run carries on from there, and turns sent twice are refused as
+duplicates. Keep the task timeout below the schedule interval anyway.
+
+Tested here: the image, run twice locally with a state file, and the export run twice
+with its state in a real Cloud Storage bucket, including a second writer being refused.
+Not tested: an actual Cloud Run job and scheduler.
+
+### Redaction
+
+The same settings as the LangSmith SDK. `LANGSMITH_HIDE_INPUTS=true` and
+`LANGSMITH_HIDE_OUTPUTS=true` drop every run's inputs or outputs. For selective masking,
+point `GECX_REDACT_PATTERNS` at a JSON list of regular expressions and replacements:
+
+```json
+[
+  {"pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "replace": "<email>"},
+  {"pattern": "\\b(?:\\d[ -]?){12,18}\\d\\b", "replace": "<card-number>"}
+]
+```
+
+[`redact.example.json`](redact.example.json) has these plus US phone numbers and social
+security numbers; treat it as a starting point, not a guarantee. Patterns are applied to
+every text value in inputs and outputs, to error messages, and to the metadata that repeats
+conversation content (session variables, guardrail findings and reasons, request paths).
+IDs, names and the thread are left alone. Masking happens before anything is sent, so the
+unmasked text never reaches LangSmith. Set the same variables when you run the validator.
+Hiding inputs or outputs also empties the thread's Trajectory view, which is built from
+them.
+
 ### Choosing a reader
 
 | | Conversations API | BigQuery export |
@@ -192,13 +264,17 @@ The validator reads the same conversations, converts them again and compares eve
 with its LangSmith run: that it exists, its parent, name, run type, error status, start and
 end time, inputs and outputs, token counts and thread. It also reports runs that match no
 span, and traces in a checked conversation's thread that match no GECX turn, which is how a
-duplicate would show up. It exits with status 1 on any difference.
+duplicate would show up. It exits with status 1 on any difference. For a replayed export,
+give it the same `--since` and `--until`: it compares times relative to each trace's
+`gecx_start_time`. With redaction on, run it with the same settings.
 
 ## Limits
 
 - **24-hour window.** LangSmith only accepts a trace that starts within 24 hours of the
-  moment it is posted (HTTP 422 otherwise). Older turns are counted as too old and skipped,
-  so start the loop before you need the data. History older than a day isn't exported.
+  moment it is posted (HTTP 422 otherwise), on both endpoints. Older turns are counted as
+  too old and skipped, unless you replay them with moved times
+  ([Exporting history](#exporting-history)). Live data keeps its real times only if the
+  export runs continuously.
 - **Conversations in progress.** A turn is exported once and can't be corrected afterwards,
   because its IDs are fixed. With the API reader the export waits `GECX_SETTLE_SECONDS`
   after a conversation's last turn before reading it; later turns of the same conversation
@@ -220,7 +296,7 @@ duplicate would show up. It exits with status 1 on any difference.
 
   | Endpoint and request size | Requests per turn | Runs missing |
   | --- | --- | --- |
-  | `/runs/multipart`, whole trace (default) | 1 | 0 of 55,000 |
+  | `/runs/multipart`, whole trace (default) | 1 | 0 of 73,338 |
   | OTel, whole trace in one request | 1 | 38 of 11,000 (0.35%); 31 of 2,795 in earlier exports |
   | OTel, root then the rest (`GECX_SEND_API=otel`) | 2 | 38 of 58,063 (0.07%) |
   | OTel, root then groups of 4 (`GECX_SPANS_PER_REQUEST=4`) | about 4 | 3 of 27,500 (0.01%), all from one request |
@@ -230,9 +306,13 @@ duplicate would show up. It exits with status 1 on any difference.
   known. The two endpoints stored the same runs field for field (`load_test.py --compare`,
   36 traces each). Run the validator after an export either way; it lists every span that
   has no run.
-- **Run IDs are 64-bit.** A run's ID is built from its 8-byte span ID, the way LangSmith's
-  OpenTelemetry endpoint does it, so both endpoints give a span the same run ID. Two spans
-  colliding is not a practical concern at pilot volume but becomes one in the billions.
+- **Run IDs.** Through `/runs/multipart` each run gets a UUID v7, as LangSmith
+  recommends: the span's GECX start in milliseconds, then 74 bits hashed from the trace and
+  span IDs. The OpenTelemetry endpoint makes a run ID from the 8-byte span ID alone; at
+  around 20 million runs a day that makes a collision likely within a year, and LangSmith
+  silently refuses the second run as a duplicate. The two endpoints therefore give the same
+  turn different run IDs: keep to one endpoint per destination, or a turn sent through
+  both appears twice.
 - **Throughput.** Through `/runs/multipart` one process sent 214 turns a second with 32
   workers and 552 with 64 (about 6,700 runs a second), with no HTTP 429. LangSmith's
   documented limit there is 6,000 requests per 10 seconds per key, one request per turn.
@@ -254,8 +334,11 @@ duplicate would show up. It exits with status 1 on any difference.
   whether the customer can cluster the table on `create_time` (not tried).
 - **A turn can be exported to one destination only.** Run IDs come from the source, and
   LangSmith keeps them unique across projects, so sending a turn to a second project is
-  refused (HTTP 409) and counted as already exported. This holds across the two endpoints:
-  a turn sent through one is refused by the other.
+  refused (HTTP 409) and counted as already exported.
+- **Hand-offs are not nested.** GECX records every step of a turn directly under the turn.
+  An agent hand-off passes control to the next agent, which then answers, so its steps stay
+  in the turn rather than under a sub-agent run; nesting them would hide the reply in the
+  Trajectory view, which shows a sub-agent as one collapsed action.
 
 ## Not tested yet
 
@@ -263,8 +346,8 @@ Voice (`TTS` and `VAD` spans, audio), images and other attachments, nested span 
 tree GECX returned was flat), data-store, MCP, connector, Google Search and remote-agent
 tools, code-callback and model-safety guardrails (the first could not be made to run, the
 second never produced a span), a failed model call (GECX rejects an unknown model when the
-agent is saved, so one could not be forced), remote Dialogflow agents, redaction, locations
-other than `us`, and API quotas at volume. Spans the converter doesn't recognise become
+agent is saved, so one could not be forced), remote Dialogflow agents, locations other
+than `us`, a deployed Cloud Run job, and API quotas at volume. Spans the converter doesn't recognise become
 `chain` runs with all their attributes kept as metadata.
 
 ## Test app

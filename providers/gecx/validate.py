@@ -26,7 +26,7 @@ import requests
 
 from providers.gecx import config
 from providers.gecx.convert import METADATA, SpanRecord, convert_turn, resource_id
-from providers.gecx.main import default_project_name, source_window
+from providers.gecx.main import default_project_name, prepared_records, source_window
 from providers.gecx.readers.conversations_api import ConversationsApi, time_filter
 
 TIME_TOLERANCE_NS = 1_000_000  # LangSmith stores microseconds
@@ -158,6 +158,16 @@ def compare_turn(records: list[SpanRecord], runs: list[dict]) -> list[str]:
         problems.append(f"{len(runs) - len(by_span)} duplicate run(s) for the same span")
 
     trace_tokens = expected_tokens_of(records)
+    # A replayed trace (--replay-timestamps) was moved as a whole; its root run says from when.
+    shift_ns, root = 0, next((r for r in records if r.parent_span_id is None), None)
+    root_run = by_span.get(root.span_id) if root else None
+    replayed_from = _metadata(root_run).get("gecx_start_time") if root_run else None
+    if replayed_from:
+        actual_root_ns = _run_time_ns(root_run.get("start_time"))
+        if _run_time_ns(replayed_from) is None or abs(_run_time_ns(replayed_from) - root.start_ns) > TIME_TOLERANCE_NS:
+            problems.append(f"root run: gecx_start_time {replayed_from} does not match the GECX start")
+        elif actual_root_ns is not None:
+            shift_ns = actual_root_ns - root.start_ns
     for record in records:
         run = by_span.get(record.span_id)
         attributes = record.attributes
@@ -176,7 +186,7 @@ def compare_turn(records: list[SpanRecord], runs: list[dict]) -> list[str]:
             problems.append(f"{label}: status {run.get('status')} in LangSmith, {record.status} in GECX")
         if record.status == "ERROR" and record.status_message and record.status_message not in (run.get("error") or ""):
             problems.append(f"{label}: error text differs: {(run.get('error') or '')[:80]!r}")
-        for field, expected_ns in (("start_time", record.start_ns), ("end_time", record.end_ns)):
+        for field, expected_ns in (("start_time", record.start_ns + shift_ns), ("end_time", record.end_ns + shift_ns)):
             actual_ns = _run_time_ns(run.get(field))
             if actual_ns is None or abs(actual_ns - expected_ns) > TIME_TOLERANCE_NS:
                 problems.append(f"{label}: {field} {run.get(field)} in LangSmith does not match the source")
@@ -237,7 +247,7 @@ def validate(turns_by_conversation: dict[str, list[dict]], runs: list[dict], man
     for conversation, turns in sorted(turns_by_conversation.items()):
         problems, threads = [], set()
         for turn in turns:
-            records = convert_turn(turn, config.CONVERT_OPTIONS)
+            records = prepared_records(turn)
             if not records:
                 continue
             checked_turns += 1

@@ -5,6 +5,7 @@
         [--conversation ID ...] [--since RFC3339] [--until RFC3339] [--limit N]
         [--langsmith-project NAME] [--dry-run]
         [--loop] [--interval 60] [--state-file .gecx-export-state.json] [--workers 8]
+        [--replay-timestamps]
 
 Each turn is sent as its own trace, so a turn LangSmith already has (HTTP 409) is counted
 as already exported without affecting the others. Running the same export again is safe.
@@ -22,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import json
 import os
 import sys
 import threading
@@ -32,8 +32,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 from providers.gecx import config
 from providers.gecx.convert import (
-    convert_turn, link_turns, name_entry_agents, parse_timestamp_ns, resource_id, turn_of_bigquery_row,
+    SpanRecord, convert_turn, link_turns, name_entry_agents, parse_timestamp_ns, resource_id, shift_records,
+    turn_of_bigquery_row,
 )
+from providers.gecx.redact import redact_records
+from providers.gecx.state import FileState, StateConflict, open_state
 from providers.gecx.readers.conversations_api import ConversationsApi, time_filter
 from providers.gecx.sender import (
     DestinationError,
@@ -48,6 +51,10 @@ from providers.gecx.sender import (
 # LangSmith only accepts a trace whose start is within 24 hours of the time it is posted.
 INGEST_WINDOW = dt.timedelta(hours=24)
 INGEST_MARGIN = dt.timedelta(minutes=5)
+# Where --replay-timestamps puts the end of the export window: this long before now.
+REPLAY_GAP = dt.timedelta(minutes=1)
+# Widest window --replay-timestamps can move into LangSmith's ingest window in one export.
+REPLAY_MAX_WINDOW = INGEST_WINDOW - dt.timedelta(hours=1)
 # How far before the saved position each loop pass looks again.
 LOOP_OVERLAP = dt.timedelta(minutes=20)
 COUNTERS = ("turns", "sent", "already", "empty", "too_old", "spans")
@@ -76,23 +83,51 @@ def source_window(now: dt.datetime, since: str | None, until: str | None, lookba
     return _rfc3339(_moment(end) - dt.timedelta(hours=lookback_hours)), end
 
 
+def prepared_records(turn: dict) -> list[SpanRecord]:
+    """A turn's spans as they are sent: converted, then redacted as configured."""
+    return redact_records(convert_turn(turn, config.CONVERT_OPTIONS), config.REDACTION)
+
+
+def replay_shift_ns(turns: list[dict], now: dt.datetime, anchor_ns: int | None) -> int:
+    """How far to move this conversation's turns for --replay-timestamps.
+
+    ``anchor_ns`` (the end of the export window) is moved to REPLAY_GAP before now, so turns
+    keep their spacing within and across conversations. Without a window (``--conversation``)
+    the conversation's last turn is moved to end REPLAY_GAP before now. Never moves backwards.
+    """
+    if anchor_ns is None:
+        for turn in reversed(turns):
+            try:
+                records = convert_turn(turn, config.CONVERT_OPTIONS)
+            except Exception:
+                continue
+            if records:
+                anchor_ns = max(record.end_ns for record in records)
+                break
+    if anchor_ns is None:
+        return 0
+    return max(0, int((now - REPLAY_GAP).timestamp() * 1e9) - anchor_ns)
+
+
 def export_turns(turns: list[dict], send, now: dt.datetime | None = None, skip: set[str] | None = None,
-                 stop: threading.Event | None = None) -> dict:
+                 stop: threading.Event | None = None, replay: bool = False, replay_anchor_ns: int | None = None) -> dict:
     """Convert and send turns one trace at a time, in order. ``send(records)`` returns (status, detail).
 
     ``skip`` holds trace IDs known to be exported already; those turns are not sent again.
     When ``stop`` is set (another conversation found the destination refusing the export),
-    the remaining turns are counted as failed without being sent.
+    the remaining turns are counted as failed without being sent. With ``replay``, turns are
+    moved forward in time (see ``replay_shift_ns``).
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     oldest_ns = int((now - INGEST_WINDOW + INGEST_MARGIN).timestamp() * 1e9)
+    shift_ns = replay_shift_ns(turns, now, replay_anchor_ns) if replay else 0
     result = {key: 0 for key in COUNTERS} | {
         "turns": len(turns), "failed": [], "unconvertible": [], "exported": {}, "stopped": None,
     }
     labels = [f"{turn['conversation']} turn {turn['turn_index']}" for turn in turns]
     for position, (turn, label) in enumerate(zip(turns, labels)):
         try:
-            records = convert_turn(turn, config.CONVERT_OPTIONS)
+            records = shift_records(prepared_records(turn), shift_ns)
         except Exception as error:  # one malformed turn must not stop the export
             result["unconvertible"].append(label)
             print(f"        ! {label}: could not convert: {type(error).__name__}: {error}")
@@ -100,12 +135,12 @@ def export_turns(turns: list[dict], send, now: dt.datetime | None = None, skip: 
         if not records:
             result["empty"] += 1
             continue
-        trace_id, start_ns = records[0].trace_id, records[0].start_ns
+        trace_id, start_ns = records[0].trace_id, records[0].source_start_ns
         if skip and trace_id in skip:
             result["already"] += 1
             result["exported"][trace_id] = start_ns
             continue
-        if start_ns < oldest_ns:
+        if records[0].start_ns < oldest_ns:
             result["too_old"] += 1
             continue
         if stop is not None and stop.is_set():
@@ -210,7 +245,8 @@ def make_sender(project_name: str, dry_run: bool):
 
 
 def export_batches(batches, send, destination: str, now: dt.datetime, skip: set[str] | None = None,
-                   dry_run: bool = False, workers: int = 1) -> dict:
+                   dry_run: bool = False, workers: int = 1, replay: bool = False,
+                   replay_anchor_ns: int | None = None) -> dict:
     """Export (conversation ID, read turns) pairs and print totals.
 
     Up to ``workers`` conversations are read and sent at the same time; the turns of one
@@ -228,7 +264,7 @@ def export_batches(batches, send, destination: str, now: dt.datetime, skip: set[
         if stop.is_set():
             return conversation_id, ("failed", None)
         try:
-            result = export_turns(read(), send, now, skip, stop)
+            result = export_turns(read(), send, now, skip, stop, replay, replay_anchor_ns)
         except UnreadableTurn as error:
             print(f"        ! {error}")
             return conversation_id, ("unconvertible", str(error).split(":", 1)[0])
@@ -308,7 +344,17 @@ def export_app(api: ConversationsApi, app: str, *, conversations: list[str] | No
         batches = api_turn_batches(api, app, conversations=conversations, since=start, until=end, limit=limit,
                                    now=now, filter_field=filter_field)
     workers = workers or config.GECX_WORKERS
-    return export_batches(batches, make_sender(project_name, dry_run), destination, now, skip, dry_run, workers)
+    replay = config.GECX_REPLAY_TIMESTAMPS
+    anchor_ns = parse_timestamp_ns(end) if replay and end else None
+    if replay:
+        if anchor_ns is None:
+            print("        • --replay-timestamps: each conversation is moved to end a minute ago")
+        else:
+            hours = replay_shift_ns([], now, anchor_ns) / 3.6e12
+            print(f"        • --replay-timestamps: turns are moved {hours:.1f} hour(s) later; "
+                  "each run keeps its GECX start in gecx_start_time metadata")
+    return export_batches(batches, make_sender(project_name, dry_run), destination, now, skip, dry_run, workers,
+                          replay, anchor_ns)
 
 
 def app_identity(api: ConversationsApi, app: str) -> tuple[dict, str | None]:
@@ -322,17 +368,11 @@ def app_identity(api: ConversationsApi, app: str) -> tuple[dict, str | None]:
 
 
 def load_state(path: str) -> dict:
-    if not os.path.exists(path):
-        return {"version": 1, "apps": {}}
-    with open(path) as handle:
-        return json.load(handle)
+    return FileState(path).load()
 
 
 def save_state(path: str, state: dict) -> None:
-    temporary = f"{path}.tmp"
-    with open(temporary, "w") as handle:
-        json.dump(state, handle, indent=1, sort_keys=True)
-    os.replace(temporary, path)
+    FileState(path).save(state)
 
 
 def state_key(app: str, project_name: str | None) -> str:
@@ -391,8 +431,9 @@ def migrate_gecx(apps: list[str], *, bigquery_dataset: str | None = None, bigque
                                                     config.GECX_QUOTA_PROJECT)
     passes = 0
     failed: list[str] = []
+    store = open_state(state_file) if loop else None
     while True:
-        state = load_state(state_file) if loop else None
+        state = store.load() if loop else None
         for app in apps:
             print(f"\n-  App: {app}")
             try:
@@ -411,7 +452,12 @@ def migrate_gecx(apps: list[str], *, bigquery_dataset: str | None = None, bigque
             if (totals["failed"] or totals["unconvertible"]) and app not in failed:
                 failed.append(app)
         if loop and not options.get("dry_run"):
-            save_state(state_file, state)
+            try:
+                store.save(state)
+            except StateConflict as error:
+                # The other export's position stands; turns this pass sent are refused as
+                # duplicates if they are read again.
+                print(f"        • position not saved: {error}")
         passes += 1
         if not loop or (max_passes and passes >= max_passes):
             break
@@ -439,10 +485,16 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="read and convert, but send nothing")
     parser.add_argument("--loop", action="store_true", help="keep exporting, saving the position in --state-file")
     parser.add_argument("--interval", type=int, default=60, help="seconds between loop passes")
-    parser.add_argument("--state-file", default=".gecx-export-state.json")
+    parser.add_argument("--state-file", default=os.getenv("GECX_STATE", ".gecx-export-state.json"),
+                        help="where --loop keeps its position: a file, or gs://<bucket>/<object> for a "
+                             "scheduled job (or GECX_STATE)")
     parser.add_argument("--max-passes", type=int, help="stop the loop after this many passes")
     parser.add_argument("--workers", type=int, default=config.GECX_WORKERS,
                         help="conversations read and sent at the same time (or GECX_WORKERS; default 8)")
+    parser.add_argument("--replay-timestamps", action="store_true", default=config.GECX_REPLAY_TIMESTAMPS,
+                        help="move turns older than LangSmith's 24-hour window to just before now, keeping "
+                             "their spacing; the GECX start stays in gecx_start_time metadata "
+                             "(or GECX_REPLAY_TIMESTAMPS)")
     args = parser.parse_args(argv)
     if not args.project:
         parser.error("--project or GECX_PROJECT is required")
@@ -453,6 +505,18 @@ def main(argv=None) -> int:
     if args.loop and (args.limit or args.conversation or args.until or config.GECX_END_TIME):
         parser.error("--loop cannot be combined with --limit, --conversation or --until (GECX_END_TIME): "
                      "the saved position would move past turns that were never read")
+    if args.replay_timestamps:
+        if args.loop:
+            parser.error("--replay-timestamps is for a one-off export of history, not --loop")
+        since, until = args.since or config.GECX_START_TIME, args.until or config.GECX_END_TIME
+        if not args.conversation:
+            if not since:
+                parser.error("--replay-timestamps needs --since (and --until), the window of history to replay")
+            end = _moment(until) if until else dt.datetime.now(dt.timezone.utc)
+            if end - _moment(since) > REPLAY_MAX_WINDOW:
+                parser.error(f"--replay-timestamps moves at most {REPLAY_MAX_WINDOW} of history per export, so it "
+                             "fits LangSmith's 24-hour window; export a longer history one day at a time")
+    config.GECX_REPLAY_TIMESTAMPS = args.replay_timestamps
     config.GECX_PROJECT, config.GECX_LOCATION = args.project, args.location
     config.GECX_WORKERS = args.workers
     config.GECX_QUOTA_PROJECT = config.GECX_QUOTA_PROJECT or args.project

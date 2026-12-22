@@ -50,6 +50,12 @@ class SpanRecord:
     status_message: str | None = None
     path: str = "0"  # position in the source span tree, such as "0.2.1"
     events: list = field(default_factory=list)  # {"name", "time_ns", "attributes"}
+    # When GECX started the span, if start_ns was moved (see shift_records); else None.
+    original_start_ns: int | None = None
+
+    @property
+    def source_start_ns(self) -> int:
+        return self.start_ns if self.original_start_ns is None else self.original_start_ns
 
 
 @dataclass(frozen=True)
@@ -724,6 +730,29 @@ def _apply_guardrail(record: SpanRecord, attributes: dict, reply: list[dict] | N
     if outcome:
         record.attributes["output.value"] = to_json(outcome)
     return consumed | {"trigger_content"}
+
+
+def iso_time(ns: int) -> str:
+    moment = dt.datetime.fromtimestamp(ns // 10**9, tz=dt.timezone.utc).replace(microsecond=(ns % 10**9) // 1000)
+    return moment.isoformat().replace("+00:00", "Z")
+
+
+def shift_records(records: list[SpanRecord], shift_ns: int) -> list[SpanRecord]:
+    """Move a trace by ``shift_ns``, keeping its durations, and record each span's GECX start.
+
+    For replaying turns older than LangSmith's ingest window. IDs are unaffected.
+    """
+    if not shift_ns:
+        return records
+    for record in records:
+        if record.original_start_ns is None:
+            record.original_start_ns = record.start_ns
+            record.attributes[METADATA + "gecx_start_time"] = iso_time(record.start_ns)
+        record.start_ns += shift_ns
+        record.end_ns += shift_ns
+        for event in record.events:
+            event["time_ns"] += shift_ns
+    return records
 
 
 def convert_turn(turn: dict, options: Options | None = None) -> list[SpanRecord]:
