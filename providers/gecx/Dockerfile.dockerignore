@@ -1,0 +1,10 @@
+# Only providers/gecx is copied into the image; keep everything else out of the build context.
+**
+!providers/gecx/**
+providers/gecx/**/__pycache__
+providers/gecx/**/*.pyc
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/credentials.json

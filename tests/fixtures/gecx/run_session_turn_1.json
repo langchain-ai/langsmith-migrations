@@ -1,0 +1,221 @@
+{
+  "outputs": [
+    {
+      "text": "Your order A-100 for an espresso machine has been shipped via UPS.",
+      "turnCompleted": true,
+      "turnIndex": 1,
+      "diagnosticInfo": {
+        "messages": [
+          {
+            "role": "user",
+            "chunks": [
+              {
+                "defaultVariables": {
+                  "current_date": "2026-12-18[America/Los_Angeles]",
+                  "_session": {
+                    "modality": "TEXT",
+                    "channel": "API"
+                  }
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:02.965Z"
+          },
+          {
+            "role": "user",
+            "chunks": [
+              {
+                "text": "Hi, where is my order A-100?"
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:02.965Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "updatedVariables": {
+                  "lsgecx_model_calls": "1"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:03.712Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "toolCall": {
+                  "id": "adk-09bace1e-c406-4a81-8f79-9e156c96e002",
+                  "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+                  "args": {
+                    "order_id": "A-100"
+                  },
+                  "displayName": "get_order_status"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:03.712Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "toolResponse": {
+                  "id": "adk-09bace1e-c406-4a81-8f79-9e156c96e002",
+                  "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+                  "response": {
+                    "result": {
+                      "found": true,
+                      "order_id": "A-100",
+                      "status": "shipped",
+                      "item": "espresso machine",
+                      "total": 249,
+                      "carrier": "UPS"
+                    }
+                  },
+                  "displayName": "get_order_status"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:03.740Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "updatedVariables": {
+                  "lsgecx_model_calls": "2"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:04.382Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "text": "Your order A-100 for an espresso machine has been shipped via UPS."
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:04.382Z"
+          }
+        ],
+        "rootSpan": {
+          "name": "root",
+          "startTime": "2026-12-18T15:58:02.923413Z",
+          "endTime": "2026-12-18T15:58:04.430770Z",
+          "attributes": {
+            "perceived latency (ms)": 1507,
+            "[debug] agent start latency (ms)": 42,
+            "input types": [
+              "text"
+            ],
+            "connection index": 1
+          },
+          "childSpans": [
+            {
+              "name": "Callback",
+              "startTime": "2026-12-18T15:58:02.966437Z",
+              "endTime": "2026-12-18T15:58:03.014258Z",
+              "attributes": {
+                "stage": "BeforeModel",
+                "agent": "order_support_agent",
+                "description": "Counts model calls in session state.",
+                "[debug] detailed latency": {
+                  "sandbox init latency (ms)": 13,
+                  "total code execution latency (ms)": 8,
+                  "waiting for external calls (ms)": 0
+                }
+              },
+              "duration": "0.047821s"
+            },
+            {
+              "name": "LLM",
+              "startTime": "2026-12-18T15:58:03.014455Z",
+              "endTime": "2026-12-18T15:58:03.711032Z",
+              "attributes": {
+                "agent": "order_support_agent",
+                "model": "gemini-3.5-flash",
+                "input token count": 933,
+                "output token count": 69,
+                "thought token count": 43,
+                "time to first chunk (ms)": 695,
+                "[debug] prefill queue wait time (ms)": 2,
+                "[debug] prefill time (ms)": 274,
+                "[debug] decode queue time (ms)": 30,
+                "[debug] decode time to first token (ms)": 111
+              },
+              "duration": "0.696577s"
+            },
+            {
+              "name": "Tool",
+              "startTime": "2026-12-18T15:58:03.712169Z",
+              "endTime": "2026-12-18T15:58:03.740452Z",
+              "attributes": {
+                "name": "get_order_status",
+                "tool call id": "adk-09bace1e-c406-4a81-8f79-9e156c96e002",
+                "agent": "order_support_agent",
+                "args": {
+                  "order_id": "A-100"
+                },
+                "response": {
+                  "result": {
+                    "found": true,
+                    "order_id": "A-100",
+                    "status": "shipped",
+                    "item": "espresso machine",
+                    "total": 249,
+                    "carrier": "UPS"
+                  }
+                },
+                "type": "PythonFunctionTool",
+                "[debug] detailed latency": {
+                  "sandbox init latency (ms)": 0,
+                  "total code execution latency (ms)": 19,
+                  "waiting for external calls (ms)": 0
+                }
+              },
+              "duration": "0.028283s"
+            },
+            {
+              "name": "Callback",
+              "startTime": "2026-12-18T15:58:03.741142Z",
+              "endTime": "2026-12-18T15:58:03.771027Z",
+              "attributes": {
+                "stage": "BeforeModel",
+                "agent": "order_support_agent",
+                "description": "Counts model calls in session state.",
+                "[debug] detailed latency": {
+                  "sandbox init latency (ms)": 0,
+                  "total code execution latency (ms)": 2,
+                  "waiting for external calls (ms)": 0
+                }
+              },
+              "duration": "0.029885s"
+            },
+            {
+              "name": "LLM",
+              "startTime": "2026-12-18T15:58:03.771268Z",
+              "endTime": "2026-12-18T15:58:04.380727Z",
+              "attributes": {
+                "agent": "order_support_agent",
+                "model": "gemini-3.5-flash",
+                "input token count": 1009,
+                "output token count": 21,
+                "thought token count": 0,
+                "time to first chunk (ms)": 607,
+                "[debug] prefill queue wait time (ms)": 31,
+                "[debug] prefill time (ms)": 268,
+                "[debug] decode queue time (ms)": 24,
+                "[debug] decode time to first token (ms)": 122
+              },
+              "duration": "0.609459s"
+            }
+          ],
+          "duration": "1.507357s"
+        }
+      }
+    }
+  ]
+}

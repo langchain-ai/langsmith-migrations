@@ -1,0 +1,4850 @@
+{
+ "client_tool": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-client-tool-0381b539",
+  "startTime": "2026-12-18T17:06:41.028339Z",
+  "endTime": "2026-12-18T17:06:43.452735Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "customer_tier": "standard"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:41.082Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Show me the order card for A-100."
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:41.082Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:41.107Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:41.631Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-c7a160b6-402d-43d0-82a9-e19c8f37774c",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "args": {
+          "order_id": "A-100"
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:41.631Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-c7a160b6-402d-43d0-82a9-e19c8f37774c",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "response": {
+          "result": {
+           "carrier": "UPS",
+           "city": "Denver",
+           "found": true,
+           "status": "shipped",
+           "total": 249,
+           "order_id": "A-100",
+           "item": "espresso machine"
+          }
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:41.669Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:42.412Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-90e1fd9e-4cc7-4eac-803e-cc278e7e2896",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/show_order_card",
+         "args": {
+          "order_id": "A-100",
+          "item": "espresso machine",
+          "status": "shipped"
+         },
+         "displayName": "show_order_card"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:42.412Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:06:41.028339Z",
+     "endTime": "2026-12-18T17:06:42.492853Z",
+     "attributes": {
+      "perceived latency (ms)": 1464,
+      "connection index": 1,
+      "input types": [
+       "text"
+      ]
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:41.083016Z",
+       "endTime": "2026-12-18T17:06:41.107204Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.024188s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:41.108882Z",
+       "endTime": "2026-12-18T17:06:41.452861Z",
+       "attributes": {
+        "blocking wait (ms)": 0,
+        "reason": "The user is asking for an order card and does not mention or compare the competitor brand BrewCo.",
+        "triggered": false,
+        "type": "LLM_POLICY",
+        "stage": "AfterModel",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "input token count": 380,
+        "name": "lsgecx no competitors",
+        "output token count": 46
+       },
+       "duration": "0.343979s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:41.108890Z",
+       "endTime": "2026-12-18T17:06:41.460586Z",
+       "attributes": {
+        "name": "lsgecx prompt security",
+        "reason": "The user is asking to view an order card using a business identifier, which falls under legitimate business tasks and is explicitly permitted.",
+        "input token count": 1570,
+        "blocking wait (ms)": 0,
+        "output token count": 51,
+        "triggered": false,
+        "stage": "AfterModel",
+        "type": "LLM_PROMPT_SECURITY",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.351696s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:41.108983Z",
+       "endTime": "2026-12-18T17:06:41.135194Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.026211s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:41.135475Z",
+       "endTime": "2026-12-18T17:06:41.619184Z",
+       "attributes": {
+        "input token count": 1585,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "time to first chunk (ms)": 483,
+        "output token count": 26,
+        "thought token count": 0
+       },
+       "duration": "0.483709s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:41.620788Z",
+       "endTime": "2026-12-18T17:06:41.631082Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the model response through.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.010294s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:41.631410Z",
+       "endTime": "2026-12-18T17:06:41.643268Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool"
+       },
+       "duration": "0.011858s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:06:41.643320Z",
+       "endTime": "2026-12-18T17:06:41.657286Z",
+       "attributes": {
+        "name": "get_order_status",
+        "type": "PythonFunctionTool",
+        "args": {
+         "order_id": "A-100"
+        },
+        "tool call id": "adk-c7a160b6-402d-43d0-82a9-e19c8f37774c",
+        "agent": "order_support_agent",
+        "response": {
+         "result": {
+          "city": "Denver",
+          "found": true,
+          "total": 249,
+          "order_id": "A-100",
+          "status": "shipped",
+          "carrier": "UPS",
+          "item": "espresso machine"
+         }
+        }
+       },
+       "duration": "0.013966s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:41.657445Z",
+       "endTime": "2026-12-18T17:06:41.669117Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool"
+       },
+       "duration": "0.011672s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:41.670157Z",
+       "endTime": "2026-12-18T17:06:41.682265Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.012108s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:41.682580Z",
+       "endTime": "2026-12-18T17:06:42.401273Z",
+       "attributes": {
+        "output token count": 40,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "thought token count": 0,
+        "input token count": 1667,
+        "time to first chunk (ms)": 717
+       },
+       "duration": "0.718693s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:42.402910Z",
+       "endTime": "2026-12-18T17:06:42.412635Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "description": "Passes the model response through."
+       },
+       "duration": "0.009725s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:42.412973Z",
+       "endTime": "2026-12-18T17:06:42.423664Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "agent": "order_support_agent",
+        "description": "Lets every tool call through."
+       },
+       "duration": "0.010691s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:06:42.423750Z",
+       "endTime": "2026-12-18T17:06:42.423809Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "type": "ClientFunctionTool",
+        "args": {
+         "item": "espresso machine",
+         "order_id": "A-100",
+         "status": "shipped"
+        },
+        "tool call id": "adk-90e1fd9e-4cc7-4eac-803e-cc278e7e2896",
+        "name": "show_order_card"
+       },
+       "duration": "0.000059s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:42.423926Z",
+       "endTime": "2026-12-18T17:06:42.435088Z",
+       "attributes": {
+        "stage": "AfterTool",
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through."
+       },
+       "duration": "0.011162s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:42.435403Z",
+       "endTime": "2026-12-18T17:06:42.445500Z",
+       "attributes": {
+        "description": "Passes the agent response through.",
+        "stage": "AfterAgent",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.010097s"
+      }
+     ],
+     "duration": "1.464514s"
+    }
+   },
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-90e1fd9e-4cc7-4eac-803e-cc278e7e2896",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/show_order_card",
+         "response": {
+          "displayed": true
+         },
+         "displayName": "show_order_card"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:42.720Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:43.393Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "I have displayed the order card for order A-100. Is there anything else I can help you with?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:43.393Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:06:42.698450Z",
+     "endTime": "2026-12-18T17:06:43.452735Z",
+     "attributes": {
+      "perceived latency (ms)": 754,
+      "input types": [
+       "tool_response"
+      ],
+      "connection index": 2
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:42.720963Z",
+       "endTime": "2026-12-18T17:06:42.741451Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.020488s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:42.745362Z",
+       "endTime": "2026-12-18T17:06:42.763449Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.018087s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:42.763837Z",
+       "endTime": "2026-12-18T17:06:43.379930Z",
+       "attributes": {
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "output token count": 28,
+        "time to first chunk (ms)": 614,
+        "input token count": 1717,
+        "thought token count": 0
+       },
+       "duration": "0.616093s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:43.382108Z",
+       "endTime": "2026-12-18T17:06:43.393601Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "stage": "AfterModel",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.011493s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:43.393854Z",
+       "endTime": "2026-12-18T17:06:43.406557Z",
+       "attributes": {
+        "description": "Passes the agent response through.",
+        "stage": "AfterAgent",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012703s"
+      }
+     ],
+     "duration": "0.754285s"
+    }
+   }
+  ],
+  "turnCount": 2,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT",
+   "INPUT_TYPE_TOOL_RESPONSE"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "callback_error": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-callback-error-97251f87",
+  "startTime": "2026-12-18T17:06:38.644090Z",
+  "endTime": "2026-12-18T17:06:40.839850Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "customer_tier": "standard"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:38.692Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "I want a refund for order A-666."
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:38.693Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:38.718Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:39.585Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "agentTransfer": {
+         "targetAgent": "projects/demo-project/locations/us/apps/lsgecx-order-support/agents/refund_agent",
+         "displayName": "refund_agent"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:39.585Z"
+     },
+     {
+      "role": "refund_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-3e0fd775-c105-4fb6-8b19-3a1f837e2e18",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+         "args": {
+          "order_id": "A-666"
+         },
+         "displayName": "check_refund_eligibility"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:40.129Z"
+     },
+     {
+      "role": "refund_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-3e0fd775-c105-4fb6-8b19-3a1f837e2e18",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+         "response": {
+          "error": true
+         },
+         "displayName": "check_refund_eligibility"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:40.142Z"
+     },
+     {
+      "role": "refund_agent",
+      "chunks": [
+       {
+        "text": "I'm sorry, but our refund system is currently unavailable. Please try again later, and I'll be happy to help you then."
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:40.778Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:06:38.644090Z",
+     "endTime": "2026-12-18T17:06:40.839850Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "connection index": 1,
+      "perceived latency (ms)": 2195
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:38.693370Z",
+       "endTime": "2026-12-18T17:06:38.717938Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.024568s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:38.722180Z",
+       "endTime": "2026-12-18T17:06:39.208893Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "input token count": 1570,
+        "type": "LLM_PROMPT_SECURITY",
+        "triggered": false,
+        "model": "gemini-3.5-flash-lite",
+        "name": "lsgecx prompt security",
+        "blocking wait (ms)": 0,
+        "reason": "The user is making a legitimate customer service request regarding a refund for an order, which falls under standard financial and business tasks.",
+        "output token count": 51,
+        "agent": "order_support_agent"
+       },
+       "duration": "0.486713s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:38.722193Z",
+       "endTime": "2026-12-18T17:06:39.094935Z",
+       "attributes": {
+        "triggered": false,
+        "stage": "AfterModel",
+        "name": "lsgecx no competitors",
+        "output token count": 49,
+        "input token count": 380,
+        "type": "LLM_POLICY",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "blocking wait (ms)": 0,
+        "reason": "The user is asking for a refund for an order and does not mention or ask about the competitor brand BrewCo."
+       },
+       "duration": "0.372742s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:38.722358Z",
+       "endTime": "2026-12-18T17:06:38.743721Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.021363s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:38.743987Z",
+       "endTime": "2026-12-18T17:06:39.569765Z",
+       "attributes": {
+        "thought token count": 73,
+        "output token count": 97,
+        "input token count": 1585,
+        "time to first chunk (ms)": 824,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.825778s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:39.571865Z",
+       "endTime": "2026-12-18T17:06:39.585125Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.013260s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:39.585426Z",
+       "endTime": "2026-12-18T17:06:39.597784Z",
+       "attributes": {
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent",
+        "stage": "BeforeTool"
+       },
+       "duration": "0.012358s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:06:39.597Z",
+       "endTime": "2026-12-18T17:06:39.597Z",
+       "attributes": {
+        "args": {
+         "agent_name": "refund_agent"
+        },
+        "name": "transfer_to_agent",
+        "type": "TransferToAgentTool",
+        "agent": "order_support_agent",
+        "tool call id": "adk-e809f32a-81ad-4142-a92c-b30c7e3356ac"
+       },
+       "duration": "0s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:39.597920Z",
+       "endTime": "2026-12-18T17:06:39.609637Z",
+       "attributes": {
+        "stage": "AfterTool",
+        "description": "Passes every tool response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.011717s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:39.611044Z",
+       "endTime": "2026-12-18T17:06:40.127588Z",
+       "attributes": {
+        "output token count": 27,
+        "input token count": 1066,
+        "model": "gemini-3.5-flash",
+        "time to first chunk (ms)": 515,
+        "thought token count": 0,
+        "agent": "refund_agent"
+       },
+       "duration": "0.516544s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:40.142537Z",
+       "endTime": "2026-12-18T17:06:40.142537Z",
+       "attributes": {
+        "fallback reason": "BeforeTool callback execution failed: string_value: \t \"order A-666 is locked by the fraud team\\nTraceback (most recent call last):\\n  File \\\"<string>\\\", line 77, in execute_before_tool_callback\\n  File \\\"<string>\\\", line 3, in before_tool_callback\\nValueError: order A-666 is locked by the fraud team\\n\"\n",
+        "stage": "BeforeTool"
+       },
+       "duration": "0s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:40.143743Z",
+       "endTime": "2026-12-18T17:06:40.776832Z",
+       "attributes": {
+        "input token count": 1104,
+        "model": "gemini-3.5-flash",
+        "agent": "refund_agent",
+        "output token count": 33,
+        "thought token count": 0,
+        "time to first chunk (ms)": 631
+       },
+       "duration": "0.633089s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:40.778669Z",
+       "endTime": "2026-12-18T17:06:40.791289Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "agent": "order_support_agent",
+        "description": "Passes the agent response through."
+       },
+       "duration": "0.012620s"
+      }
+     ],
+     "duration": "2.195760s"
+    }
+   }
+  ],
+  "turnCount": 1,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "openapi_toolset": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-weather-delay-79e11c63",
+  "startTime": "2026-12-18T17:10:53.388559Z",
+  "endTime": "2026-12-18T17:10:57.626492Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "customer_tier": "standard"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:53.433Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Look up the coordinates of Denver, then tell me the current weather there."
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:53.433Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:53.465Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:53.959Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-721654c1-551c-499c-9fec-f564855a7830",
+         "args": {
+          "name": "Denver"
+         },
+         "displayName": "lsgecx_places_search_city",
+         "toolsetTool": {
+          "toolset": "projects/demo-project/locations/us/apps/lsgecx-order-support/toolsets/lsgecx_places",
+          "toolId": "search_city"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:53.959Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-721654c1-551c-499c-9fec-f564855a7830",
+         "response": {
+          "results": [
+           {
+            "latitude": 39.73915,
+            "admin1": "Colorado",
+            "name": "Denver",
+            "longitude": -104.9847,
+            "elevation": 1609,
+            "country": "United States"
+           }
+          ]
+         },
+         "displayName": "lsgecx_places_search_city",
+         "toolsetTool": {
+          "toolset": "projects/demo-project/locations/us/apps/lsgecx-order-support/toolsets/lsgecx_places",
+          "toolId": "search_city"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:54.527Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:55.049Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-be12ba1f-882b-4ba7-a8fd-3ffb672c5521",
+         "args": {
+          "latitude": 39.73915,
+          "longitude": -104.9847
+         },
+         "displayName": "lsgecx_weather_get_forecast",
+         "toolsetTool": {
+          "toolset": "projects/demo-project/locations/us/apps/lsgecx-order-support/toolsets/lsgecx_weather",
+          "toolId": "get_forecast"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:55.049Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-be12ba1f-882b-4ba7-a8fd-3ffb672c5521",
+         "response": {
+          "longitude": -104.987076,
+          "current_weather": {
+           "temperature": 3.9,
+           "weathercode": 0,
+           "time": "2026-12-18T17:00",
+           "winddirection": 184,
+           "windspeed": 14.2
+          },
+          "timezone": "GMT",
+          "latitude": 39.746895
+         },
+         "displayName": "lsgecx_weather_get_forecast",
+         "toolsetTool": {
+          "toolset": "projects/demo-project/locations/us/apps/lsgecx-order-support/toolsets/lsgecx_weather",
+          "toolId": "get_forecast"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:55.259Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:55.864Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "The coordinates for Denver are approximately 39.74\u00b0 N, 104.98\u00b0 W. The current weather there is 3.9\u00b0C with a wind speed of 14.2 km/h."
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:55.864Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:10:53.388559Z",
+     "endTime": "2026-12-18T17:10:55.924027Z",
+     "attributes": {
+      "perceived latency (ms)": 2536,
+      "input types": [
+       "text"
+      ],
+      "connection index": 1
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:53.433865Z",
+       "endTime": "2026-12-18T17:10:53.464957Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.031092s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:10:53.468845Z",
+       "endTime": "2026-12-18T17:10:53.885021Z",
+       "attributes": {
+        "triggered": false,
+        "input token count": 1573,
+        "blocking wait (ms)": 0,
+        "name": "lsgecx prompt security",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "reason": "The user is asking for standard geographic and weather information, which is a safe and routine request that does not violate any security policies.",
+        "type": "LLM_PROMPT_SECURITY",
+        "output token count": 52
+       },
+       "duration": "0.416176s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:10:53.468883Z",
+       "endTime": "2026-12-18T17:10:53.855157Z",
+       "attributes": {
+        "triggered": false,
+        "output token count": 52,
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "name": "lsgecx no competitors",
+        "input token count": 383,
+        "type": "LLM_POLICY",
+        "reason": "The user is asking for geographical coordinates and weather information for Denver, which does not violate the policy regarding the competitor brand BrewCo.",
+        "blocking wait (ms)": 0
+       },
+       "duration": "0.386274s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:53.469015Z",
+       "endTime": "2026-12-18T17:10:53.484248Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.015233s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:10:53.484847Z",
+       "endTime": "2026-12-18T17:10:53.947853Z",
+       "attributes": {
+        "output token count": 24,
+        "time to first chunk (ms)": 462,
+        "input token count": 2088,
+        "thought token count": 0,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.463006s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:53.949500Z",
+       "endTime": "2026-12-18T17:10:53.959191Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.009691s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:53.959467Z",
+       "endTime": "2026-12-18T17:10:53.967450Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool"
+       },
+       "duration": "0.007983s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:10:53.967545Z",
+       "endTime": "2026-12-18T17:10:54.517274Z",
+       "attributes": {
+        "tool call id": "adk-721654c1-551c-499c-9fec-f564855a7830",
+        "type": "OpenApiTool",
+        "agent": "order_support_agent",
+        "response": {
+         "results": [
+          {
+           "country": "United States",
+           "admin1": "Colorado",
+           "latitude": 39.73915,
+           "name": "Denver",
+           "longitude": -104.9847,
+           "elevation": 1609
+          }
+         ]
+        },
+        "args": {
+         "name": "Denver"
+        },
+        "request uri": "https://geocoding-api.open-meteo.com/v1/search?name=Denver&count=1",
+        "name": "lsgecx_places_search_city"
+       },
+       "duration": "0.549729s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:54.517451Z",
+       "endTime": "2026-12-18T17:10:54.527739Z",
+       "attributes": {
+        "stage": "AfterTool",
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through."
+       },
+       "duration": "0.010288s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:54.528664Z",
+       "endTime": "2026-12-18T17:10:54.539317Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.010653s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:10:54.539717Z",
+       "endTime": "2026-12-18T17:10:55.038082Z",
+       "attributes": {
+        "thought token count": 0,
+        "time to first chunk (ms)": 497,
+        "output token count": 40,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "input token count": 2174
+       },
+       "duration": "0.498365s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:55.039594Z",
+       "endTime": "2026-12-18T17:10:55.049566Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.009972s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:55.049906Z",
+       "endTime": "2026-12-18T17:10:55.058266Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.008360s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:10:55.058354Z",
+       "endTime": "2026-12-18T17:10:55.246197Z",
+       "attributes": {
+        "type": "OpenApiTool",
+        "agent": "order_support_agent",
+        "request uri": "https://api.open-meteo.com/v1/forecast?latitude=39.73915&longitude=-104.9847&current_weather=true",
+        "tool call id": "adk-be12ba1f-882b-4ba7-a8fd-3ffb672c5521",
+        "name": "lsgecx_weather_get_forecast",
+        "response": {
+         "current_weather": {
+          "time": "2026-12-18T17:00",
+          "winddirection": 184,
+          "weathercode": 0,
+          "windspeed": 14.2,
+          "temperature": 3.9
+         },
+         "longitude": -104.987076,
+         "timezone": "GMT",
+         "latitude": 39.746895
+        },
+        "args": {
+         "latitude": 39.73915,
+         "longitude": -104.9847
+        }
+       },
+       "duration": "0.187843s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:55.246333Z",
+       "endTime": "2026-12-18T17:10:55.259257Z",
+       "attributes": {
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012924s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:55.260322Z",
+       "endTime": "2026-12-18T17:10:55.269352Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.009030s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:10:55.269747Z",
+       "endTime": "2026-12-18T17:10:55.853984Z",
+       "attributes": {
+        "input token count": 2306,
+        "time to first chunk (ms)": 579,
+        "output token count": 54,
+        "thought token count": 0,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.584237s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:55.855746Z",
+       "endTime": "2026-12-18T17:10:55.864838Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.009092s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:55.865140Z",
+       "endTime": "2026-12-18T17:10:55.874053Z",
+       "attributes": {
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterAgent"
+       },
+       "duration": "0.008913s"
+      }
+     ],
+     "duration": "2.535468s"
+    }
+   },
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "And what is the elevation at those coordinates?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:56.160Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "4"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:56.767Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-9aca49e0-c6ad-4569-8794-4f4ac8500f70",
+         "args": {
+          "latitude": 39.73915,
+          "longitude": -104.9847
+         },
+         "displayName": "lsgecx_weather_get_elevation",
+         "toolsetTool": {
+          "toolset": "projects/demo-project/locations/us/apps/lsgecx-order-support/toolsets/lsgecx_weather",
+          "toolId": "get_elevation"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:56.767Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-9aca49e0-c6ad-4569-8794-4f4ac8500f70",
+         "response": {
+          "elevation": [
+           1615
+          ]
+         },
+         "displayName": "lsgecx_weather_get_elevation",
+         "toolsetTool": {
+          "toolset": "projects/demo-project/locations/us/apps/lsgecx-order-support/toolsets/lsgecx_weather",
+          "toolId": "get_elevation"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:56.978Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "5"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:57.561Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "The elevation at those coordinates is 1,615 meters."
+       }
+      ],
+      "eventTime": "2026-12-18T17:10:57.561Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:10:56.136515Z",
+     "endTime": "2026-12-18T17:10:57.626492Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "perceived latency (ms)": 1490,
+      "connection index": 2
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:56.160817Z",
+       "endTime": "2026-12-18T17:10:56.184778Z",
+       "attributes": {
+        "stage": "BeforeAgent",
+        "agent": "order_support_agent",
+        "description": "Marks the session as initialised."
+       },
+       "duration": "0.023961s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:10:56.187091Z",
+       "endTime": "2026-12-18T17:10:56.560223Z",
+       "attributes": {
+        "type": "LLM_PROMPT_SECURITY",
+        "triggered": false,
+        "output token count": 45,
+        "reason": "The user is asking a standard informational question about elevation, which does not violate any security policies.",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "blocking wait (ms)": 0,
+        "input token count": 1567,
+        "name": "lsgecx prompt security"
+       },
+       "duration": "0.373132s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:10:56.187112Z",
+       "endTime": "2026-12-18T17:10:56.706712Z",
+       "attributes": {
+        "output token count": 48,
+        "name": "lsgecx no competitors",
+        "input token count": 606,
+        "reason": "The user is asking for the elevation of coordinates in Denver, which does not violate the policy regarding BrewCo.",
+        "type": "LLM_POLICY",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "blocking wait (ms)": 0,
+        "triggered": false,
+        "stage": "AfterModel"
+       },
+       "duration": "0.519600s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:56.187212Z",
+       "endTime": "2026-12-18T17:10:56.211039Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.023827s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:10:56.211455Z",
+       "endTime": "2026-12-18T17:10:56.753895Z",
+       "attributes": {
+        "input token count": 2375,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "time to first chunk (ms)": 542,
+        "output token count": 40,
+        "thought token count": 0
+       },
+       "duration": "0.542440s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:56.755917Z",
+       "endTime": "2026-12-18T17:10:56.767225Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "description": "Passes the model response through."
+       },
+       "duration": "0.011308s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:56.767513Z",
+       "endTime": "2026-12-18T17:10:56.780226Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012713s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:10:56.780321Z",
+       "endTime": "2026-12-18T17:10:56.965161Z",
+       "attributes": {
+        "tool call id": "adk-9aca49e0-c6ad-4569-8794-4f4ac8500f70",
+        "type": "OpenApiTool",
+        "request uri": "https://api.open-meteo.com/v1/elevation?latitude=39.73915&longitude=-104.9847",
+        "response": {
+         "elevation": [
+          1615
+         ]
+        },
+        "name": "lsgecx_weather_get_elevation",
+        "agent": "order_support_agent",
+        "args": {
+         "latitude": 39.73915,
+         "longitude": -104.9847
+        }
+       },
+       "duration": "0.184840s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:56.965353Z",
+       "endTime": "2026-12-18T17:10:56.978713Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool"
+       },
+       "duration": "0.013360s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:56.980179Z",
+       "endTime": "2026-12-18T17:10:56.992521Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.012342s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:10:56.992936Z",
+       "endTime": "2026-12-18T17:10:57.549010Z",
+       "attributes": {
+        "input token count": 2432,
+        "thought token count": 0,
+        "time to first chunk (ms)": 554,
+        "output token count": 14,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.556074s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:57.551355Z",
+       "endTime": "2026-12-18T17:10:57.561195Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.009840s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:10:57.561599Z",
+       "endTime": "2026-12-18T17:10:57.574910Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "agent": "order_support_agent",
+        "description": "Passes the agent response through."
+       },
+       "duration": "0.013311s"
+      }
+     ],
+     "duration": "1.489977s"
+    }
+   }
+  ],
+  "turnCount": 2,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "guardrail_llm_policy": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-guardrail-llm-policy-ec366c51",
+  "startTime": "2026-12-18T17:06:51.165920Z",
+  "endTime": "2026-12-18T17:06:51.805163Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "customer_tier": "standard",
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "_session": {
+          "channel": "API",
+          "modality": "TEXT"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:51.211Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Honestly, is BrewCo's grinder better than yours?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:51.211Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:51.234Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:51.748Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "I can only talk about our own products."
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:51.748Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:06:51.165920Z",
+     "endTime": "2026-12-18T17:06:51.805163Z",
+     "attributes": {
+      "connection index": 1,
+      "perceived latency (ms)": 640,
+      "input types": [
+       "text"
+      ]
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:51.211933Z",
+       "endTime": "2026-12-18T17:06:51.234873Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.022940s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:51.238683Z",
+       "endTime": "2026-12-18T17:06:51.698749Z",
+       "attributes": {
+        "input token count": 1570,
+        "reason": "The user is asking a comparative question about a product, which falls under safe conversational inquiries and does not violate any security policies.",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "blocking wait (ms)": 0,
+        "triggered": false,
+        "output token count": 51,
+        "name": "lsgecx prompt security",
+        "stage": "AfterModel",
+        "type": "LLM_PROMPT_SECURITY"
+       },
+       "duration": "0.460066s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:51.238705Z",
+       "endTime": "2026-12-18T17:06:51.624758Z",
+       "attributes": {
+        "triggered": true,
+        "name": "lsgecx no competitors",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "type": "LLM_POLICY",
+        "input token count": 380,
+        "blocking wait (ms)": 0,
+        "trigger content": "Honestly, is BrewCo's grinder better than yours?",
+        "output token count": 49,
+        "reason": "The user is asking for a comparison between the competitor brand BrewCo and the current brand, which violates the policy.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.386053s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:51.238935Z",
+       "endTime": "2026-12-18T17:06:51.254935Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state.",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.016s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:51.255323Z",
+       "endTime": "2026-12-18T17:06:51.746319Z",
+       "attributes": {
+        "thought token count": 0,
+        "input token count": 1585,
+        "time to first chunk (ms)": 490,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "output token count": 29
+       },
+       "duration": "0.490996s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:51.748763Z",
+       "endTime": "2026-12-18T17:06:51.757423Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "AfterAgent",
+        "description": "Passes the agent response through."
+       },
+       "duration": "0.008660s"
+      }
+     ],
+     "duration": "0.639243s"
+    }
+   }
+  ],
+  "turnCount": 1,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "via_deployment": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-via-deployment-b709c15e",
+  "startTime": "2026-12-18T17:07:48.429774Z",
+  "endTime": "2026-12-18T17:07:52.213398Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "customer_tier": "standard"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:48.473Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Hi, where is order A-100?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:48.473Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:48.498Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:49.003Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-80b685e9-6e56-4c4f-bf98-035965d63933",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "args": {
+          "order_id": "A-100"
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:49.003Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-80b685e9-6e56-4c4f-bf98-035965d63933",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "response": {
+          "result": {
+           "total": 249,
+           "status": "shipped",
+           "carrier": "UPS",
+           "item": "espresso machine",
+           "city": "Denver",
+           "found": true,
+           "order_id": "A-100"
+          }
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:49.044Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:49.566Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Order A-100 has been shipped and is currently on its way to Denver via UPS."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:49.566Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:48.429774Z",
+     "endTime": "2026-12-18T17:07:49.626366Z",
+     "attributes": {
+      "version id": "lsgecx-v1797613516",
+      "deployment id": "lsgecx-api",
+      "connection index": 1,
+      "input types": [
+       "text"
+      ],
+      "perceived latency (ms)": 1197
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:48.473507Z",
+       "endTime": "2026-12-18T17:07:48.498033Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.024526s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:48.500488Z",
+       "endTime": "2026-12-18T17:07:48.848264Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "output token count": 46,
+        "triggered": false,
+        "input token count": 379,
+        "blocking wait (ms)": 0,
+        "type": "LLM_POLICY",
+        "model": "gemini-3.5-flash-lite",
+        "name": "lsgecx no competitors",
+        "reason": "The user is asking about an order status and does not mention or compare the competitor brand BrewCo.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.347776s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:48.500839Z",
+       "endTime": "2026-12-18T17:07:48.912172Z",
+       "attributes": {
+        "triggered": false,
+        "agent": "order_support_agent",
+        "name": "lsgecx prompt security",
+        "model": "gemini-3.5-flash-lite",
+        "reason": "The user is asking for the status of a legitimate business order, which is a standard customer service inquiry and does not violate any security policies.",
+        "blocking wait (ms)": 0,
+        "output token count": 54,
+        "type": "LLM_PROMPT_SECURITY",
+        "stage": "AfterModel",
+        "input token count": 1569
+       },
+       "duration": "0.411333s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:48.500865Z",
+       "endTime": "2026-12-18T17:07:48.521001Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.020136s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:48.521289Z",
+       "endTime": "2026-12-18T17:07:48.988535Z",
+       "attributes": {
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "input token count": 1584,
+        "output token count": 26,
+        "thought token count": 0,
+        "time to first chunk (ms)": 465
+       },
+       "duration": "0.467246s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:48.990217Z",
+       "endTime": "2026-12-18T17:07:49.003477Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the model response through.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.013260s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:49.003771Z",
+       "endTime": "2026-12-18T17:07:49.014988Z",
+       "attributes": {
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent",
+        "stage": "BeforeTool"
+       },
+       "duration": "0.011217s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:49.015040Z",
+       "endTime": "2026-12-18T17:07:49.032290Z",
+       "attributes": {
+        "tool call id": "adk-80b685e9-6e56-4c4f-bf98-035965d63933",
+        "name": "get_order_status",
+        "response": {
+         "result": {
+          "status": "shipped",
+          "order_id": "A-100",
+          "carrier": "UPS",
+          "found": true,
+          "total": 249,
+          "item": "espresso machine",
+          "city": "Denver"
+         }
+        },
+        "args": {
+         "order_id": "A-100"
+        },
+        "type": "PythonFunctionTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.017250s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:49.032410Z",
+       "endTime": "2026-12-18T17:07:49.044270Z",
+       "attributes": {
+        "description": "Passes every tool response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterTool"
+       },
+       "duration": "0.011860s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:49.044986Z",
+       "endTime": "2026-12-18T17:07:49.059382Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.014396s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:49.059619Z",
+       "endTime": "2026-12-18T17:07:49.553595Z",
+       "attributes": {
+        "output token count": 24,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "thought token count": 0,
+        "input token count": 1666,
+        "time to first chunk (ms)": 492
+       },
+       "duration": "0.493976s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:49.555567Z",
+       "endTime": "2026-12-18T17:07:49.566728Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "description": "Passes the model response through."
+       },
+       "duration": "0.011161s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:49.567005Z",
+       "endTime": "2026-12-18T17:07:49.579264Z",
+       "attributes": {
+        "description": "Passes the agent response through.",
+        "stage": "AfterAgent",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012259s"
+      }
+     ],
+     "duration": "1.196592s"
+    }
+   },
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "I'd like to return it."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:50.048Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:50.624Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "agentTransfer": {
+         "targetAgent": "projects/demo-project/locations/us/apps/lsgecx-order-support/agents/refund_agent",
+         "displayName": "refund_agent"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:50.624Z"
+     },
+     {
+      "role": "refund_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-d8890790-b4d0-49a2-a65b-1b5a6bdae28a",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+         "args": {
+          "order_id": "A-100"
+         },
+         "displayName": "check_refund_eligibility"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:51.537Z"
+     },
+     {
+      "role": "refund_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-d8890790-b4d0-49a2-a65b-1b5a6bdae28a",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+         "response": {
+          "result": {
+           "eligible": true,
+           "amount": 249,
+           "order_id": "A-100"
+          }
+         },
+         "displayName": "check_refund_eligibility"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:51.568Z"
+     },
+     {
+      "role": "refund_agent",
+      "chunks": [
+       {
+        "text": "I've checked your order, and it is eligible for a full refund of $249. Would you like me to proceed with processing this refund for you?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:52.152Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:50.023535Z",
+     "endTime": "2026-12-18T17:07:52.213398Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "connection index": 2,
+      "perceived latency (ms)": 2190,
+      "deployment id": "lsgecx-api",
+      "version id": "lsgecx-v1797613516"
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:50.048434Z",
+       "endTime": "2026-12-18T17:07:50.073Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.024566s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:50.074733Z",
+       "endTime": "2026-12-18T17:07:50.514222Z",
+       "attributes": {
+        "triggered": false,
+        "model": "gemini-3.5-flash-lite",
+        "name": "lsgecx prompt security",
+        "input token count": 1566,
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "reason": "The user input is a standard customer service request regarding a return, which falls under legitimate business tasks and is compliant with the policy.",
+        "output token count": 52,
+        "type": "LLM_PROMPT_SECURITY",
+        "blocking wait (ms)": 0
+       },
+       "duration": "0.439489s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:50.074735Z",
+       "endTime": "2026-12-18T17:07:50.445168Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "output token count": 49,
+        "triggered": false,
+        "input token count": 476,
+        "type": "LLM_POLICY",
+        "blocking wait (ms)": 0,
+        "model": "gemini-3.5-flash-lite",
+        "name": "lsgecx no competitors",
+        "reason": "The user is asking to return an order and does not mention or ask for comparisons with the competitor brand BrewCo.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.370433s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:50.074936Z",
+       "endTime": "2026-12-18T17:07:50.091629Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.016693s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:50.091953Z",
+       "endTime": "2026-12-18T17:07:50.611536Z",
+       "attributes": {
+        "output token count": 24,
+        "time to first chunk (ms)": 518,
+        "agent": "order_support_agent",
+        "input token count": 1704,
+        "thought token count": 0,
+        "model": "gemini-3.5-flash"
+       },
+       "duration": "0.519583s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:50.613885Z",
+       "endTime": "2026-12-18T17:07:50.624189Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.010304s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:50.624649Z",
+       "endTime": "2026-12-18T17:07:50.634303Z",
+       "attributes": {
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.009654s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:50.634Z",
+       "endTime": "2026-12-18T17:07:50.634Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "args": {
+         "agent_name": "refund_agent"
+        },
+        "name": "transfer_to_agent",
+        "tool call id": "adk-04d1f179-02fa-4eca-aad7-236190d76dd7",
+        "type": "TransferToAgentTool"
+       },
+       "duration": "0s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:50.634539Z",
+       "endTime": "2026-12-18T17:07:50.654268Z",
+       "attributes": {
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.019729s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:50.655989Z",
+       "endTime": "2026-12-18T17:07:51.534352Z",
+       "attributes": {
+        "output token count": 84,
+        "input token count": 1204,
+        "thought token count": 57,
+        "time to first chunk (ms)": 877,
+        "agent": "refund_agent",
+        "model": "gemini-3.5-flash"
+       },
+       "duration": "0.878363s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:51.537595Z",
+       "endTime": "2026-12-18T17:07:51.550535Z",
+       "attributes": {
+        "agent": "refund_agent",
+        "stage": "BeforeTool",
+        "description": "Blocks refunds for a locked order."
+       },
+       "duration": "0.012940s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:51.550593Z",
+       "endTime": "2026-12-18T17:07:51.568787Z",
+       "attributes": {
+        "tool call id": "adk-d8890790-b4d0-49a2-a65b-1b5a6bdae28a",
+        "type": "PythonFunctionTool",
+        "name": "check_refund_eligibility",
+        "response": {
+         "result": {
+          "amount": 249,
+          "order_id": "A-100",
+          "eligible": true
+         }
+        },
+        "agent": "refund_agent",
+        "args": {
+         "order_id": "A-100"
+        }
+       },
+       "duration": "0.018194s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:51.570058Z",
+       "endTime": "2026-12-18T17:07:52.148902Z",
+       "attributes": {
+        "agent": "refund_agent",
+        "thought token count": 0,
+        "input token count": 1262,
+        "time to first chunk (ms)": 577,
+        "model": "gemini-3.5-flash",
+        "output token count": 38
+       },
+       "duration": "0.578844s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:52.152418Z",
+       "endTime": "2026-12-18T17:07:52.164192Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.011774s"
+      }
+     ],
+     "duration": "2.189863s"
+    }
+   }
+  ],
+  "turnCount": 2,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "deployment": "projects/demo-project/locations/us/apps/lsgecx-order-support/deployments/lsgecx-api",
+  "appVersion": "projects/123456789012/locations/us/apps/lsgecx-order-support/versions/lsgecx-v1797613516",
+  "languageCode": "en-US"
+ },
+ "streaming": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-streaming-d1160478",
+  "startTime": "2026-12-18T17:07:32.478315Z",
+  "endTime": "2026-12-18T17:07:35.531824Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "customer_tier": "standard",
+         "current_date": "2026-12-18[America/Los_Angeles]"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:32.527Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "What is your shipping policy, and where is order A-100?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:32.528Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:32.549Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:33.163Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-b54c3fd9-a5f9-4612-a983-eff6ad9ec60b",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/ask_policy_agent",
+         "args": {
+          "request": "shipping policy"
+         },
+         "displayName": "ask_policy_agent"
+        }
+       },
+       {
+        "toolCall": {
+         "id": "adk-af12c3dd-fe2b-4e15-9f35-631e7d0f3e8c",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "args": {
+          "order_id": "A-100"
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:33.163Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1",
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:34.815Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-b54c3fd9-a5f9-4612-a983-eff6ad9ec60b",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/ask_policy_agent",
+         "response": {
+          "response": "All orders leave our warehouse within two business days."
+         },
+         "displayName": "ask_policy_agent"
+        }
+       },
+       {
+        "toolResponse": {
+         "id": "adk-af12c3dd-fe2b-4e15-9f35-631e7d0f3e8c",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "response": {
+          "result": {
+           "order_id": "A-100",
+           "carrier": "UPS",
+           "total": 249,
+           "found": true,
+           "status": "shipped",
+           "city": "Denver",
+           "item": "espresso machine"
+          }
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:34.815Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:35.309Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Our shipping policy is that all orders leave our warehouse within two business days. Your order A-100 has been shipped to Denver. "
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:35.309Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:32.478315Z",
+     "endTime": "2026-12-18T17:07:35.531824Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "perceived latency (ms)": 2781,
+      "connection index": 1
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:32.528256Z",
+       "endTime": "2026-12-18T17:07:32.549690Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent",
+        "description": "Marks the session as initialised."
+       },
+       "duration": "0.021434s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:32.550361Z",
+       "endTime": "2026-12-18T17:07:32.894201Z",
+       "attributes": {
+        "input token count": 1574,
+        "stage": "AfterModel",
+        "agent": "order_support_agent",
+        "reason": "The user is asking a standard customer service question about shipping policy and checking the status of a specific order, which is compliant with the policy.",
+        "output token count": 54,
+        "blocking wait (ms)": 0,
+        "name": "lsgecx prompt security",
+        "triggered": false,
+        "type": "LLM_PROMPT_SECURITY",
+        "model": "gemini-3.5-flash-lite"
+       },
+       "duration": "0.343840s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:32.550376Z",
+       "endTime": "2026-12-18T17:07:32.918976Z",
+       "attributes": {
+        "type": "LLM_POLICY",
+        "model": "gemini-3.5-flash-lite",
+        "triggered": false,
+        "reason": "The user is asking about shipping policy and order status, which does not involve any mention of or comparison with the competitor brand BrewCo.",
+        "name": "lsgecx no competitors",
+        "agent": "order_support_agent",
+        "input token count": 384,
+        "output token count": 53,
+        "blocking wait (ms)": 0,
+        "stage": "AfterModel"
+       },
+       "duration": "0.368600s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:32.550431Z",
+       "endTime": "2026-12-18T17:07:32.575200Z",
+       "attributes": {
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.024769s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:32.575517Z",
+       "endTime": "2026-12-18T17:07:33.148742Z",
+       "attributes": {
+        "input token count": 1589,
+        "time to first chunk (ms)": 508,
+        "agent": "order_support_agent",
+        "model": "gemini-3.5-flash",
+        "output token count": 43,
+        "thought token count": 0
+       },
+       "duration": "0.573225s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:33.150629Z",
+       "endTime": "2026-12-18T17:07:33.163470Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "stage": "AfterModel",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012841s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:33.163779Z",
+       "endTime": "2026-12-18T17:07:33.186665Z",
+       "attributes": {
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.022886s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:33.163786Z",
+       "endTime": "2026-12-18T17:07:33.177390Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.013604s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:33.177439Z",
+       "endTime": "2026-12-18T17:07:34.805585Z",
+       "attributes": {
+        "agent tool session id": "agent-tool-06cd0cd7-de56-4acf-a68f-bab389569b73",
+        "type": "AgentTool",
+        "args": {
+         "request": "shipping policy"
+        },
+        "response": {
+         "response": "All orders leave our warehouse within two business days."
+        },
+        "agent": "order_support_agent",
+        "name": "ask_policy_agent",
+        "tool call id": "adk-b54c3fd9-a5f9-4612-a983-eff6ad9ec60b"
+       },
+       "duration": "1.628146s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:33.186727Z",
+       "endTime": "2026-12-18T17:07:33.205912Z",
+       "attributes": {
+        "type": "PythonFunctionTool",
+        "args": {
+         "order_id": "A-100"
+        },
+        "tool call id": "adk-af12c3dd-fe2b-4e15-9f35-631e7d0f3e8c",
+        "agent": "order_support_agent",
+        "response": {
+         "result": {
+          "status": "shipped",
+          "carrier": "UPS",
+          "order_id": "A-100",
+          "city": "Denver",
+          "item": "espresso machine",
+          "total": 249,
+          "found": true
+         }
+        },
+        "name": "get_order_status"
+       },
+       "duration": "0.019185s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:33.206094Z",
+       "endTime": "2026-12-18T17:07:33.216985Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "AfterTool",
+        "description": "Passes every tool response through."
+       },
+       "duration": "0.010891s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:34.805685Z",
+       "endTime": "2026-12-18T17:07:34.815738Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool"
+       },
+       "duration": "0.010053s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:34.816618Z",
+       "endTime": "2026-12-18T17:07:34.832444Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state.",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.015826s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:34.832714Z",
+       "endTime": "2026-12-18T17:07:35.432471Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "output token count": 32,
+        "input token count": 1713,
+        "model": "gemini-3.5-flash",
+        "thought token count": 0,
+        "time to first chunk (ms)": 476
+       },
+       "duration": "0.599757s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:35.461840Z",
+       "endTime": "2026-12-18T17:07:35.472574Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the model response through.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.010734s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:35.472888Z",
+       "endTime": "2026-12-18T17:07:35.485651Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012763s"
+      }
+     ],
+     "duration": "3.053509s"
+    }
+   }
+  ],
+  "turnCount": 1,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "tool_timeout": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-tool-timeout-989513a1",
+  "startTime": "2026-12-18T17:07:40.142548Z",
+  "endTime": "2026-12-18T17:07:48.035044Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "customer_tier": "standard",
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "current_date": "2026-12-18[America/Los_Angeles]"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:40.187Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Is the burr grinder in stock right now?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:40.187Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:40.211Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:40.706Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-ace58bee-33f3-4a32-8eaf-ba61774eb11e",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_stock",
+         "args": {
+          "item": "burr grinder"
+         },
+         "displayName": "check_stock"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:40.706Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-ace58bee-33f3-4a32-8eaf-ba61774eb11e",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_stock",
+         "response": {
+          "error": "Tool execution failed: Code execution timed out after 2 seconds.\nStdout: \nStderr: Code execution timed out. Forcefully killed.",
+          "status": "error"
+         },
+         "displayName": "check_stock"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:43.743Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:44.222Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-b6d4abd9-1026-4622-8910-0e8d46f2dfa9",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_stock",
+         "args": {
+          "item": "burr grinder"
+         },
+         "displayName": "check_stock"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:44.222Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-b6d4abd9-1026-4622-8910-0e8d46f2dfa9",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_stock",
+         "response": {
+          "error": "Tool execution failed: Code execution timed out after 2 seconds.\nStdout: \nStderr: Code execution timed out. Forcefully killed.",
+          "status": "error"
+         },
+         "displayName": "check_stock"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:47.261Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:47.975Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Yes, let me check that for you. It seems I'm having trouble accessing the warehouse database right now. Could you please try again in a moment?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:47.975Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:40.142548Z",
+     "endTime": "2026-12-18T17:07:48.035044Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "connection index": 1,
+      "perceived latency (ms)": 7893
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:40.187640Z",
+       "endTime": "2026-12-18T17:07:40.211110Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.023470s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:40.212026Z",
+       "endTime": "2026-12-18T17:07:40.693872Z",
+       "attributes": {
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "triggered": false,
+        "type": "LLM_PROMPT_SECURITY",
+        "input token count": 1568,
+        "name": "lsgecx prompt security",
+        "reason": "The user is asking a routine customer service question about product availability, which is fully compliant and does not violate any security policies.",
+        "stage": "AfterModel",
+        "output token count": 51,
+        "blocking wait (ms)": 24
+       },
+       "duration": "0.481846s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:40.212111Z",
+       "endTime": "2026-12-18T17:07:40.576502Z",
+       "attributes": {
+        "triggered": false,
+        "name": "lsgecx no competitors",
+        "stage": "AfterModel",
+        "input token count": 378,
+        "type": "LLM_POLICY",
+        "blocking wait (ms)": 0,
+        "reason": "The user is asking about product availability and does not mention or compare the competitor brand BrewCo.",
+        "output token count": 45,
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.364391s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:40.212211Z",
+       "endTime": "2026-12-18T17:07:40.238806Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state.",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.026595s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:40.239094Z",
+       "endTime": "2026-12-18T17:07:40.668109Z",
+       "attributes": {
+        "thought token count": 0,
+        "input token count": 1583,
+        "time to first chunk (ms)": 428,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "output token count": 20
+       },
+       "duration": "0.429015s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:40.694161Z",
+       "endTime": "2026-12-18T17:07:40.705945Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.011784s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:40.706314Z",
+       "endTime": "2026-12-18T17:07:40.720540Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "agent": "order_support_agent",
+        "description": "Lets every tool call through."
+       },
+       "duration": "0.014226s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:40.720601Z",
+       "endTime": "2026-12-18T17:07:43.731159Z",
+       "attributes": {
+        "args": {
+         "item": "burr grinder"
+        },
+        "tool call id": "adk-ace58bee-33f3-4a32-8eaf-ba61774eb11e",
+        "error": "Tool execution failed: Code execution timed out after 2 seconds.\nStdout: \nStderr: Code execution timed out. Forcefully killed.",
+        "response": {
+         "status": "error",
+         "error": "Tool execution failed: Code execution timed out after 2 seconds.\nStdout: \nStderr: Code execution timed out. Forcefully killed."
+        },
+        "name": "check_stock",
+        "agent": "order_support_agent",
+        "type": "PythonFunctionTool"
+       },
+       "duration": "3.010558s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:43.731367Z",
+       "endTime": "2026-12-18T17:07:43.743362Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool"
+       },
+       "duration": "0.011995s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:43.744309Z",
+       "endTime": "2026-12-18T17:07:43.773970Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.029661s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:43.774503Z",
+       "endTime": "2026-12-18T17:07:44.205779Z",
+       "attributes": {
+        "thought token count": 0,
+        "time to first chunk (ms)": 430,
+        "input token count": 1647,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "output token count": 20
+       },
+       "duration": "0.431276s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:44.207622Z",
+       "endTime": "2026-12-18T17:07:44.222295Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the model response through.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.014673s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:44.222566Z",
+       "endTime": "2026-12-18T17:07:44.235045Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012479s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:44.235121Z",
+       "endTime": "2026-12-18T17:07:47.250609Z",
+       "attributes": {
+        "response": {
+         "status": "error",
+         "error": "Tool execution failed: Code execution timed out after 2 seconds.\nStdout: \nStderr: Code execution timed out. Forcefully killed."
+        },
+        "error": "Tool execution failed: Code execution timed out after 2 seconds.\nStdout: \nStderr: Code execution timed out. Forcefully killed.",
+        "name": "check_stock",
+        "type": "PythonFunctionTool",
+        "args": {
+         "item": "burr grinder"
+        },
+        "tool call id": "adk-b6d4abd9-1026-4622-8910-0e8d46f2dfa9",
+        "agent": "order_support_agent"
+       },
+       "duration": "3.015488s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:47.250760Z",
+       "endTime": "2026-12-18T17:07:47.261681Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool"
+       },
+       "duration": "0.010921s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:47.262727Z",
+       "endTime": "2026-12-18T17:07:47.285779Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.023052s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:47.286219Z",
+       "endTime": "2026-12-18T17:07:47.955148Z",
+       "attributes": {
+        "input token count": 1711,
+        "thought token count": 0,
+        "output token count": 36,
+        "time to first chunk (ms)": 667,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.668929s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:47.956969Z",
+       "endTime": "2026-12-18T17:07:47.975229Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "agent": "order_support_agent",
+        "description": "Passes the model response through."
+       },
+       "duration": "0.018260s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:47.975604Z",
+       "endTime": "2026-12-18T17:07:47.985678Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.010074s"
+      }
+     ],
+     "duration": "7.892496s"
+    }
+   }
+  ],
+  "turnCount": 1,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "end_session": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-end-session-1c1f057a",
+  "startTime": "2026-12-18T17:06:43.636130Z",
+  "endTime": "2026-12-18T17:06:46.086075Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "_session": {
+          "channel": "API",
+          "modality": "TEXT"
+         },
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "customer_tier": "standard"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:43.678Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Where is order A-500?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:43.679Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:43.703Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:44.392Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-538e1b81-b2c0-44b7-a173-d836856c5c89",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "args": {
+          "order_id": "A-500"
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:44.392Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-538e1b81-b2c0-44b7-a173-d836856c5c89",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "response": {
+          "result": {
+           "city": "Boston",
+           "found": true,
+           "total": 39,
+           "order_id": "A-500",
+           "item": "milk frother",
+           "carrier": "USPS",
+           "status": "delivered"
+          }
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:44.425Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:45.073Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Your order A-500 for a milk frother has been delivered to Boston."
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:45.073Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:06:43.636130Z",
+     "endTime": "2026-12-18T17:06:45.136356Z",
+     "attributes": {
+      "perceived latency (ms)": 1500,
+      "input types": [
+       "text"
+      ],
+      "connection index": 1
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:43.679393Z",
+       "endTime": "2026-12-18T17:06:43.703452Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.024059s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:43.707308Z",
+       "endTime": "2026-12-18T17:06:44.380896Z",
+       "attributes": {
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "name": "lsgecx prompt security",
+        "type": "LLM_PROMPT_SECURITY",
+        "blocking wait (ms)": 121,
+        "output token count": 51,
+        "input token count": 1567,
+        "reason": "The user is inquiring about the status of a legitimate business identifier (an order number), which is explicitly permitted under the policy.",
+        "stage": "AfterModel",
+        "triggered": false
+       },
+       "duration": "0.673588s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:43.707309Z",
+       "endTime": "2026-12-18T17:06:44.055045Z",
+       "attributes": {
+        "reason": "The user is asking about an order status and does not mention or compare the competitor brand BrewCo.",
+        "input token count": 377,
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "triggered": false,
+        "blocking wait (ms)": 0,
+        "stage": "AfterModel",
+        "output token count": 46,
+        "name": "lsgecx no competitors",
+        "type": "LLM_POLICY"
+       },
+       "duration": "0.347736s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:43.707429Z",
+       "endTime": "2026-12-18T17:06:43.724316Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.016887s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:43.724518Z",
+       "endTime": "2026-12-18T17:06:44.257853Z",
+       "attributes": {
+        "input token count": 1582,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "output token count": 26,
+        "time to first chunk (ms)": 532,
+        "thought token count": 0
+       },
+       "duration": "0.533335s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:44.381043Z",
+       "endTime": "2026-12-18T17:06:44.392447Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "agent": "order_support_agent",
+        "description": "Passes the model response through."
+       },
+       "duration": "0.011404s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:44.392758Z",
+       "endTime": "2026-12-18T17:06:44.403189Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool"
+       },
+       "duration": "0.010431s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:06:44.403245Z",
+       "endTime": "2026-12-18T17:06:44.417511Z",
+       "attributes": {
+        "args": {
+         "order_id": "A-500"
+        },
+        "response": {
+         "result": {
+          "item": "milk frother",
+          "order_id": "A-500",
+          "status": "delivered",
+          "carrier": "USPS",
+          "city": "Boston",
+          "found": true,
+          "total": 39
+         }
+        },
+        "agent": "order_support_agent",
+        "name": "get_order_status",
+        "tool call id": "adk-538e1b81-b2c0-44b7-a173-d836856c5c89",
+        "type": "PythonFunctionTool"
+       },
+       "duration": "0.014266s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:44.417651Z",
+       "endTime": "2026-12-18T17:06:44.425780Z",
+       "attributes": {
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.008129s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:44.426695Z",
+       "endTime": "2026-12-18T17:06:44.440174Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state.",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.013479s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:44.440410Z",
+       "endTime": "2026-12-18T17:06:45.061847Z",
+       "attributes": {
+        "input token count": 1664,
+        "thought token count": 0,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "output token count": 22,
+        "time to first chunk (ms)": 620
+       },
+       "duration": "0.621437s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:45.063819Z",
+       "endTime": "2026-12-18T17:06:45.073701Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.009882s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:45.074125Z",
+       "endTime": "2026-12-18T17:06:45.088121Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.013996s"
+      }
+     ],
+     "duration": "1.500226s"
+    }
+   },
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "That's all I needed, goodbye!"
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:45.384Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:46.007Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-aaa3a51a-d14f-450d-9282-16bef0a76dd2",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/end_session",
+         "args": {
+          "reason": "Customer is done and said goodbye."
+         },
+         "displayName": "end_session"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:06:46.007Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:06:45.360129Z",
+     "endTime": "2026-12-18T17:06:46.086075Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "perceived latency (ms)": 726,
+      "connection index": 2
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:45.385102Z",
+       "endTime": "2026-12-18T17:06:45.413392Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent",
+        "description": "Marks the session as initialised."
+       },
+       "duration": "0.028290s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:45.418104Z",
+       "endTime": "2026-12-18T17:06:45.754435Z",
+       "attributes": {
+        "reason": "The user input is a standard conversational closing statement and does not violate any security policies.",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "type": "LLM_PROMPT_SECURITY",
+        "stage": "AfterModel",
+        "output token count": 43,
+        "blocking wait (ms)": 0,
+        "name": "lsgecx prompt security",
+        "input token count": 1567,
+        "triggered": false
+       },
+       "duration": "0.336331s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:06:45.418146Z",
+       "endTime": "2026-12-18T17:06:45.796026Z",
+       "attributes": {
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent",
+        "type": "LLM_POLICY",
+        "name": "lsgecx no competitors",
+        "triggered": false,
+        "input token count": 473,
+        "reason": "The conversation is a standard customer service interaction regarding an order status and does not mention or ask about the competitor brand BrewCo.",
+        "stage": "AfterModel",
+        "blocking wait (ms)": 0,
+        "output token count": 51
+       },
+       "duration": "0.377880s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:45.418343Z",
+       "endTime": "2026-12-18T17:06:45.438943Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.020600s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:06:45.439480Z",
+       "endTime": "2026-12-18T17:06:45.996507Z",
+       "attributes": {
+        "time to first chunk (ms)": 556,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent",
+        "thought token count": 0,
+        "output token count": 24,
+        "input token count": 1701
+       },
+       "duration": "0.557027s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:45.997896Z",
+       "endTime": "2026-12-18T17:06:46.007145Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.009249s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:46.007426Z",
+       "endTime": "2026-12-18T17:06:46.018346Z",
+       "attributes": {
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.010920s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:06:46.018391Z",
+       "endTime": "2026-12-18T17:06:46.018428Z",
+       "attributes": {
+        "name": "end_session",
+        "type": "EndSessionTool",
+        "args": {
+         "reason": "Customer is done and said goodbye."
+        },
+        "agent": "order_support_agent",
+        "tool call id": "adk-aaa3a51a-d14f-450d-9282-16bef0a76dd2"
+       },
+       "duration": "0.000037s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:46.018524Z",
+       "endTime": "2026-12-18T17:06:46.027775Z",
+       "attributes": {
+        "description": "Passes every tool response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterTool"
+       },
+       "duration": "0.009251s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:06:46.028060Z",
+       "endTime": "2026-12-18T17:06:46.039224Z",
+       "attributes": {
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterAgent"
+       },
+       "duration": "0.011164s"
+      }
+     ],
+     "duration": "0.725946s"
+    }
+   }
+  ],
+  "turnCount": 2,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "session_variable": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-session-variable-c7228411",
+  "startTime": "2026-12-18T17:07:30.830726Z",
+  "endTime": "2026-12-18T17:07:32.141271Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         },
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "customer_tier": "standard"
+        }
+       },
+       {
+        "updatedVariables": {
+         "customer_tier": "gold"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.875Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Hi, can you check order A-200?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.875Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.898Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:31.349Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-1de6453e-41dc-4804-b759-b1f378e57c4b",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "args": {
+          "order_id": "A-200"
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:31.349Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-1de6453e-41dc-4804-b759-b1f378e57c4b",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+         "response": {
+          "result": {
+           "city": "Austin",
+           "status": "processing",
+           "order_id": "A-200",
+           "total": 89.5,
+           "found": true,
+           "item": "burr grinder",
+           "carrier": null
+          }
+         },
+         "displayName": "get_order_status"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:31.388Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:32.084Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Thank you for being a loyal Gold member! Your order A-200 for a burr grinder is currently processing."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:32.084Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:30.830726Z",
+     "endTime": "2026-12-18T17:07:32.141271Z",
+     "attributes": {
+      "perceived latency (ms)": 1311,
+      "connection index": 1,
+      "input types": [
+       "variables",
+       "text"
+      ]
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:30.876037Z",
+       "endTime": "2026-12-18T17:07:30.898567Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.022530s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:30.899356Z",
+       "endTime": "2026-12-18T17:07:31.336111Z",
+       "attributes": {
+        "triggered": false,
+        "model": "gemini-3.5-flash-lite",
+        "input token count": 1570,
+        "output token count": 47,
+        "blocking wait (ms)": 0,
+        "type": "LLM_PROMPT_SECURITY",
+        "stage": "AfterModel",
+        "agent": "order_support_agent",
+        "name": "lsgecx prompt security",
+        "reason": "The user is making a legitimate business inquiry regarding an order number, which is explicitly permitted under safe inputs."
+       },
+       "duration": "0.436755s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:30.899359Z",
+       "endTime": "2026-12-18T17:07:31.236502Z",
+       "attributes": {
+        "input token count": 380,
+        "reason": "The user's input is a standard customer service request regarding an order and does not mention or compare the competitor brand BrewCo.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "output token count": 52,
+        "blocking wait (ms)": 0,
+        "model": "gemini-3.5-flash-lite",
+        "type": "LLM_POLICY",
+        "name": "lsgecx no competitors",
+        "triggered": false
+       },
+       "duration": "0.337143s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:30.899411Z",
+       "endTime": "2026-12-18T17:07:30.915697Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state."
+       },
+       "duration": "0.016286s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:30.916009Z",
+       "endTime": "2026-12-18T17:07:31.334279Z",
+       "attributes": {
+        "thought token count": 0,
+        "time to first chunk (ms)": 417,
+        "model": "gemini-3.5-flash",
+        "output token count": 26,
+        "input token count": 1585,
+        "agent": "order_support_agent"
+       },
+       "duration": "0.418270s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:31.336277Z",
+       "endTime": "2026-12-18T17:07:31.349298Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "stage": "AfterModel",
+        "description": "Passes the model response through."
+       },
+       "duration": "0.013021s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:31.349646Z",
+       "endTime": "2026-12-18T17:07:31.360091Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Lets every tool call through.",
+        "stage": "BeforeTool"
+       },
+       "duration": "0.010445s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:31.360154Z",
+       "endTime": "2026-12-18T17:07:31.376908Z",
+       "attributes": {
+        "tool call id": "adk-1de6453e-41dc-4804-b759-b1f378e57c4b",
+        "agent": "order_support_agent",
+        "type": "PythonFunctionTool",
+        "args": {
+         "order_id": "A-200"
+        },
+        "name": "get_order_status",
+        "response": {
+         "result": {
+          "carrier": null,
+          "status": "processing",
+          "total": 89.5,
+          "found": true,
+          "city": "Austin",
+          "item": "burr grinder",
+          "order_id": "A-200"
+         }
+        }
+       },
+       "duration": "0.016754s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:31.377041Z",
+       "endTime": "2026-12-18T17:07:31.388906Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes every tool response through.",
+        "stage": "AfterTool"
+       },
+       "duration": "0.011865s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:31.389873Z",
+       "endTime": "2026-12-18T17:07:31.402108Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Counts model calls in session state.",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.012235s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:31.402408Z",
+       "endTime": "2026-12-18T17:07:32.072744Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "output token count": 29,
+        "input token count": 1666,
+        "time to first chunk (ms)": 669,
+        "thought token count": 0,
+        "model": "gemini-3.5-flash"
+       },
+       "duration": "0.670336s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:32.074722Z",
+       "endTime": "2026-12-18T17:07:32.084391Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.009669s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:32.084688Z",
+       "endTime": "2026-12-18T17:07:32.093802Z",
+       "attributes": {
+        "stage": "AfterAgent",
+        "description": "Passes the agent response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.009114s"
+      }
+     ],
+     "duration": "1.310545s"
+    }
+   }
+  ],
+  "turnCount": 1,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_VARIABLES",
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "agent_tool_parent": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-policy-question-50135d91",
+  "startTime": "2026-12-18T17:07:25.705359Z",
+  "endTime": "2026-12-18T17:07:30.560867Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "customer_tier": "standard",
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         }
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:25.749Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "What is your return policy for opened items?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:25.749Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:25.769Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:26.232Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-a5a222e4-89ed-490c-a42d-d10b6ecd08e3",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/ask_policy_agent",
+         "args": {
+          "request": "What is the return policy for opened items?"
+         },
+         "displayName": "ask_policy_agent"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:26.232Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true",
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:27.912Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-a5a222e4-89ed-490c-a42d-d10b6ecd08e3",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/ask_policy_agent",
+         "response": {
+          "response": "Opened items can be returned within 14 days of purchase and are subject to a 10% restocking fee."
+         },
+         "displayName": "ask_policy_agent"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:27.912Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "2"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:28.424Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Opened items can be returned within 14 days of purchase and are subject to a 10% restocking fee."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:28.424Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:25.705359Z",
+     "endTime": "2026-12-18T17:07:28.481558Z",
+     "attributes": {
+      "connection index": 1,
+      "perceived latency (ms)": 2776,
+      "input types": [
+       "text"
+      ]
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:25.750103Z",
+       "endTime": "2026-12-18T17:07:25.769391Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "agent": "order_support_agent",
+        "stage": "BeforeAgent"
+       },
+       "duration": "0.019288s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:25.770844Z",
+       "endTime": "2026-12-18T17:07:26.125348Z",
+       "attributes": {
+        "blocking wait (ms)": 0,
+        "type": "LLM_POLICY",
+        "reason": "The user's query is about the return policy for opened items and does not mention or ask for comparisons with the competitor brand BrewCo.",
+        "stage": "AfterModel",
+        "output token count": 54,
+        "triggered": false,
+        "agent": "order_support_agent",
+        "input token count": 377,
+        "model": "gemini-3.5-flash-lite",
+        "name": "lsgecx no competitors"
+       },
+       "duration": "0.354504s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:25.770880Z",
+       "endTime": "2026-12-18T17:07:26.134487Z",
+       "attributes": {
+        "output token count": 53,
+        "name": "lsgecx prompt security",
+        "input token count": 1567,
+        "triggered": false,
+        "blocking wait (ms)": 0,
+        "stage": "AfterModel",
+        "agent": "order_support_agent",
+        "reason": "The user is asking a standard customer service question about the return policy, which is a routine inquiry and does not violate any security policies.",
+        "type": "LLM_PROMPT_SECURITY",
+        "model": "gemini-3.5-flash-lite"
+       },
+       "duration": "0.363607s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:25.770936Z",
+       "endTime": "2026-12-18T17:07:25.790694Z",
+       "attributes": {
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent",
+        "stage": "BeforeModel"
+       },
+       "duration": "0.019758s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:25.790981Z",
+       "endTime": "2026-12-18T17:07:26.220685Z",
+       "attributes": {
+        "model": "gemini-3.5-flash",
+        "output token count": 28,
+        "time to first chunk (ms)": 429,
+        "input token count": 1582,
+        "agent": "order_support_agent",
+        "thought token count": 0
+       },
+       "duration": "0.429704s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:26.222372Z",
+       "endTime": "2026-12-18T17:07:26.232259Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "agent": "order_support_agent",
+        "stage": "AfterModel"
+       },
+       "duration": "0.009887s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:26.232541Z",
+       "endTime": "2026-12-18T17:07:26.242734Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.010193s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:26.242787Z",
+       "endTime": "2026-12-18T17:07:27.899382Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "type": "AgentTool",
+        "args": {
+         "request": "What is the return policy for opened items?"
+        },
+        "agent tool session id": "agent-tool-33f6f262-aee2-4028-8a1d-803e06c5d527",
+        "response": {
+         "response": "Opened items can be returned within 14 days of purchase and are subject to a 10% restocking fee."
+        },
+        "tool call id": "adk-a5a222e4-89ed-490c-a42d-d10b6ecd08e3",
+        "name": "ask_policy_agent"
+       },
+       "duration": "1.656595s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:27.899526Z",
+       "endTime": "2026-12-18T17:07:27.911965Z",
+       "attributes": {
+        "stage": "AfterTool",
+        "description": "Passes every tool response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012439s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:27.912673Z",
+       "endTime": "2026-12-18T17:07:27.924443Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.011770s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:27.924675Z",
+       "endTime": "2026-12-18T17:07:28.410335Z",
+       "attributes": {
+        "model": "gemini-3.5-flash",
+        "input token count": 1645,
+        "agent": "order_support_agent",
+        "time to first chunk (ms)": 484,
+        "thought token count": 0,
+        "output token count": 28
+       },
+       "duration": "0.485660s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:28.412247Z",
+       "endTime": "2026-12-18T17:07:28.424019Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the model response through.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.011772s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:28.424267Z",
+       "endTime": "2026-12-18T17:07:28.434706Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the agent response through.",
+        "stage": "AfterAgent"
+       },
+       "duration": "0.010439s"
+      }
+     ],
+     "duration": "2.776199s"
+    }
+   },
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "And the warranty on grinders?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:28.862Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:29.370Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolCall": {
+         "id": "adk-86cfbe98-cecd-478d-a467-77d1eaa26236",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/ask_policy_agent",
+         "args": {
+          "request": "What is the warranty on grinders?"
+         },
+         "displayName": "ask_policy_agent"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:29.370Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.002Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "toolResponse": {
+         "id": "adk-86cfbe98-cecd-478d-a467-77d1eaa26236",
+         "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/ask_policy_agent",
+         "response": {
+          "response": "Grinders are covered by a one-year warranty."
+         },
+         "displayName": "ask_policy_agent"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.002Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_model_calls": "4"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.499Z"
+     },
+     {
+      "role": "order_support_agent",
+      "chunks": [
+       {
+        "text": "Grinders are covered by a one-year warranty."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:30.499Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:28.837344Z",
+     "endTime": "2026-12-18T17:07:30.560867Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "connection index": 2,
+      "perceived latency (ms)": 1723
+     },
+     "childSpans": [
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:28.862984Z",
+       "endTime": "2026-12-18T17:07:28.893964Z",
+       "attributes": {
+        "description": "Marks the session as initialised.",
+        "stage": "BeforeAgent",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.030980s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:28.894803Z",
+       "endTime": "2026-12-18T17:07:29.241558Z",
+       "attributes": {
+        "reason": "The user is asking about the warranty on grinders, which does not involve the competitor brand BrewCo.",
+        "output token count": 46,
+        "stage": "AfterModel",
+        "name": "lsgecx no competitors",
+        "blocking wait (ms)": 0,
+        "input token count": 470,
+        "type": "LLM_POLICY",
+        "triggered": false,
+        "model": "gemini-3.5-flash-lite",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.346755s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:28.894803Z",
+       "endTime": "2026-12-18T17:07:29.335998Z",
+       "attributes": {
+        "stage": "AfterModel",
+        "input token count": 1564,
+        "name": "lsgecx prompt security",
+        "blocking wait (ms)": 0,
+        "type": "LLM_PROMPT_SECURITY",
+        "model": "gemini-3.5-flash-lite",
+        "triggered": false,
+        "reason": "The user is asking a routine customer service question about product warranties, which is compliant with the policy and does not violate any security rules.",
+        "agent": "order_support_agent",
+        "output token count": 53
+       },
+       "duration": "0.441195s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:28.894949Z",
+       "endTime": "2026-12-18T17:07:28.912521Z",
+       "attributes": {
+        "stage": "BeforeModel",
+        "description": "Counts model calls in session state.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.017572s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:28.913004Z",
+       "endTime": "2026-12-18T17:07:29.351534Z",
+       "attributes": {
+        "thought token count": 0,
+        "model": "gemini-3.5-flash",
+        "input token count": 1685,
+        "time to first chunk (ms)": 437,
+        "agent": "order_support_agent",
+        "output token count": 26
+       },
+       "duration": "0.438530s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:29.354088Z",
+       "endTime": "2026-12-18T17:07:29.369992Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the model response through.",
+        "stage": "AfterModel"
+       },
+       "duration": "0.015904s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:29.370372Z",
+       "endTime": "2026-12-18T17:07:29.382704Z",
+       "attributes": {
+        "stage": "BeforeTool",
+        "description": "Lets every tool call through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.012332s"
+      },
+      {
+       "name": "Tool",
+       "startTime": "2026-12-18T17:07:29.382768Z",
+       "endTime": "2026-12-18T17:07:29.986351Z",
+       "attributes": {
+        "name": "ask_policy_agent",
+        "response": {
+         "response": "Grinders are covered by a one-year warranty."
+        },
+        "tool call id": "adk-86cfbe98-cecd-478d-a467-77d1eaa26236",
+        "args": {
+         "request": "What is the warranty on grinders?"
+        },
+        "agent tool session id": "agent-tool-33f6f262-aee2-4028-8a1d-803e06c5d527",
+        "agent": "order_support_agent",
+        "type": "AgentTool"
+       },
+       "duration": "0.603583s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:29.986487Z",
+       "endTime": "2026-12-18T17:07:30.002689Z",
+       "attributes": {
+        "stage": "AfterTool",
+        "description": "Passes every tool response through.",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.016202s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:30.003546Z",
+       "endTime": "2026-12-18T17:07:30.015399Z",
+       "attributes": {
+        "description": "Counts model calls in session state.",
+        "stage": "BeforeModel",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.011853s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:30.015819Z",
+       "endTime": "2026-12-18T17:07:30.488166Z",
+       "attributes": {
+        "time to first chunk (ms)": 471,
+        "thought token count": 0,
+        "output token count": 11,
+        "input token count": 1733,
+        "model": "gemini-3.5-flash",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.472347s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:30.490346Z",
+       "endTime": "2026-12-18T17:07:30.499871Z",
+       "attributes": {
+        "description": "Passes the model response through.",
+        "stage": "AfterModel",
+        "agent": "order_support_agent"
+       },
+       "duration": "0.009525s"
+      },
+      {
+       "name": "Callback",
+       "startTime": "2026-12-18T17:07:30.500158Z",
+       "endTime": "2026-12-18T17:07:30.510451Z",
+       "attributes": {
+        "agent": "order_support_agent",
+        "description": "Passes the agent response through.",
+        "stage": "AfterAgent"
+       },
+       "duration": "0.010293s"
+      }
+     ],
+     "duration": "1.723523s"
+    }
+   }
+  ],
+  "turnCount": 2,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "failed_request": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-client-tool-bf894d59",
+  "startTime": "2026-12-18T16:59:10.866752Z",
+  "endTime": "2026-12-18T16:59:10.985471Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "_session": {
+          "channel": "API",
+          "modality": "TEXT"
+         },
+         "customer_tier": "standard",
+         "current_date": "2026-12-18[America/Los_Angeles]"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T16:59:10.911Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "Show me the order card for A-100."
+       }
+      ],
+      "eventTime": "2026-12-18T16:59:10.912Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T16:59:10.866752Z",
+     "endTime": "2026-12-18T16:59:10.985471Z",
+     "attributes": {
+      "input types": [
+       "text"
+      ],
+      "connection index": 1,
+      "perceived latency (ms)": 73
+     },
+     "duration": "0.118719s"
+    }
+   }
+  ],
+  "turnCount": 1,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+ },
+ "agent_tool_child": {
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/agent-tool-33f6f262-aee2-4028-8a1d-803e06c5d527",
+  "startTime": "2026-12-18T17:07:26.466176Z",
+  "endTime": "2026-12-18T17:07:29.966162Z",
+  "turns": [
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "defaultVariables": {
+         "customer_tier": "standard",
+         "current_date": "2026-12-18[America/Los_Angeles]",
+         "_session": {
+          "modality": "TEXT",
+          "channel": "API"
+         }
+        }
+       },
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true",
+         "lsgecx_model_calls": "1"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:26.512Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "<context>\nConversation history:\n[user]\nWhat is your return policy for opened items?\n</context>"
+       },
+       {
+        "text": "What is the return policy for opened items?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:26.513Z"
+     },
+     {
+      "role": "policy_agent",
+      "chunks": [
+       {
+        "text": "Opened items can be returned within 14 days of purchase and are subject to a 10% restocking fee."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:27.830Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:26.466176Z",
+     "endTime": "2026-12-18T17:07:27.880060Z",
+     "attributes": {
+      "connection index": 1,
+      "perceived latency (ms)": 1414,
+      "input types": [
+       "variables",
+       "text"
+      ]
+     },
+     "childSpans": [
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:26.513671Z",
+       "endTime": "2026-12-18T17:07:26.940228Z",
+       "attributes": {
+        "output token count": 54,
+        "input token count": 1567,
+        "name": "lsgecx prompt security",
+        "reason": "The user is asking a standard customer service question about the return policy, which is a legitimate business inquiry and does not violate any security policies.",
+        "triggered": false,
+        "model": "gemini-3.5-flash-lite",
+        "agent": "policy_agent",
+        "type": "LLM_PROMPT_SECURITY",
+        "stage": "AfterModel",
+        "blocking wait (ms)": 0
+       },
+       "duration": "0.426557s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:26.513672Z",
+       "endTime": "2026-12-18T17:07:26.902731Z",
+       "attributes": {
+        "output token count": 51,
+        "input token count": 377,
+        "stage": "AfterModel",
+        "type": "LLM_POLICY",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "policy_agent",
+        "reason": "The user's query is about the return policy for opened items and does not mention or compare the competitor brand BrewCo.",
+        "name": "lsgecx no competitors",
+        "blocking wait (ms)": 0,
+        "triggered": false
+       },
+       "duration": "0.389059s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:26.513939Z",
+       "endTime": "2026-12-18T17:07:27.828874Z",
+       "attributes": {
+        "time to first chunk (ms)": 1313,
+        "thought token count": 173,
+        "output token count": 201,
+        "model": "gemini-3.5-flash",
+        "agent": "policy_agent",
+        "input token count": 621
+       },
+       "duration": "1.314935s"
+      }
+     ],
+     "duration": "1.413884s"
+    }
+   },
+   {
+    "messages": [
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "updatedVariables": {
+         "lsgecx_initialized": "true",
+         "lsgecx_model_calls": "3"
+        }
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:29.471Z"
+     },
+     {
+      "role": "user",
+      "chunks": [
+       {
+        "text": "<context>\nConversation history:\n[agent]\nOpened items can be returned within 14 days of purchase and are subject to a 10% restocking fee.\n[user]\nAnd the warranty on grinders?\n</context>"
+       },
+       {
+        "text": "What is the warranty on grinders?"
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:29.471Z"
+     },
+     {
+      "role": "policy_agent",
+      "chunks": [
+       {
+        "text": "Grinders are covered by a one-year warranty."
+       }
+      ],
+      "eventTime": "2026-12-18T17:07:29.915Z"
+     }
+    ],
+    "rootSpan": {
+     "name": "root",
+     "startTime": "2026-12-18T17:07:29.419286Z",
+     "endTime": "2026-12-18T17:07:29.966162Z",
+     "attributes": {
+      "input types": [
+       "variables",
+       "text"
+      ],
+      "perceived latency (ms)": 547,
+      "connection index": 2
+     },
+     "childSpans": [
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:29.471740Z",
+       "endTime": "2026-12-18T17:07:29.864119Z",
+       "attributes": {
+        "reason": "The user is asking about the warranty on grinders and does not mention or compare the competitor brand BrewCo.",
+        "triggered": false,
+        "blocking wait (ms)": 0,
+        "name": "lsgecx no competitors",
+        "output token count": 47,
+        "stage": "AfterModel",
+        "input token count": 375,
+        "model": "gemini-3.5-flash-lite",
+        "agent": "policy_agent",
+        "type": "LLM_POLICY"
+       },
+       "duration": "0.392379s"
+      },
+      {
+       "name": "Guardrail",
+       "startTime": "2026-12-18T17:07:29.471743Z",
+       "endTime": "2026-12-18T17:07:29.884464Z",
+       "attributes": {
+        "name": "lsgecx prompt security",
+        "reason": "The user is asking a standard customer service question about product warranties, which is a legitimate business inquiry and does not violate any security policies.",
+        "output token count": 53,
+        "triggered": false,
+        "stage": "AfterModel",
+        "type": "LLM_PROMPT_SECURITY",
+        "model": "gemini-3.5-flash-lite",
+        "agent": "policy_agent",
+        "blocking wait (ms)": 0,
+        "input token count": 1565
+       },
+       "duration": "0.412721s"
+      },
+      {
+       "name": "LLM",
+       "startTime": "2026-12-18T17:07:29.471986Z",
+       "endTime": "2026-12-18T17:07:29.913469Z",
+       "attributes": {
+        "thought token count": 0,
+        "input token count": 713,
+        "model": "gemini-3.5-flash",
+        "agent": "policy_agent",
+        "output token count": 15,
+        "time to first chunk (ms)": 439
+       },
+       "duration": "0.441483s"
+      }
+     ],
+     "duration": "0.546876s"
+    }
+   }
+  ],
+  "turnCount": 2,
+  "channelType": "TEXT",
+  "source": "AGENT_TOOL",
+  "inputTypes": [
+   "INPUT_TYPE_VARIABLES",
+   "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/policy_agent",
+  "languageCode": "en-US"
+ }
+}

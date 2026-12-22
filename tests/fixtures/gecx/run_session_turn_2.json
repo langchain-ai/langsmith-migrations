@@ -1,0 +1,213 @@
+{
+  "outputs": [
+    {
+      "text": "I'm sorry, but our refund system is currently unavailable. Please try again later, or I can assist you with something else in the meantime.",
+      "turnCompleted": true,
+      "turnIndex": 2,
+      "diagnosticInfo": {
+        "messages": [
+          {
+            "role": "user",
+            "chunks": [
+              {
+                "text": "Thanks. I'd like a refund for order A-500 please."
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:04.864Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "updatedVariables": {
+                  "lsgecx_model_calls": "3"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:05.415Z"
+          },
+          {
+            "role": "order_support_agent",
+            "chunks": [
+              {
+                "agentTransfer": {
+                  "targetAgent": "projects/demo-project/locations/us/apps/lsgecx-order-support/agents/refund_agent",
+                  "displayName": "refund_agent"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:05.415Z"
+          },
+          {
+            "role": "refund_agent",
+            "chunks": [
+              {
+                "toolCall": {
+                  "id": "adk-0a0e779e-2317-47cf-a712-b6801e083ca5",
+                  "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+                  "args": {
+                    "order_id": "A-500"
+                  },
+                  "displayName": "check_refund_eligibility"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:06.213Z"
+          },
+          {
+            "role": "refund_agent",
+            "chunks": [
+              {
+                "toolResponse": {
+                  "id": "adk-0a0e779e-2317-47cf-a712-b6801e083ca5",
+                  "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+                  "response": {
+                    "status": "error",
+                    "error": "Python function execution failed: refund service unavailable for order A-500\nTraceback (most recent call last):\n  File \"<string>\", line 52, in execute\n  File \"/usr/local/lib/python3.12/site-packages/pydantic/type_adapter.py\", line 468, in validate_json\n    return self.validator.validate_json(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 6, in check_refund_eligibility\nRuntimeError: refund service unavailable for order A-500\n"
+                  },
+                  "displayName": "check_refund_eligibility"
+                }
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:06.239Z"
+          },
+          {
+            "role": "refund_agent",
+            "chunks": [
+              {
+                "text": "I'm sorry, but our refund system is currently unavailable. Please try again later, or I can assist you with something else in the meantime."
+              }
+            ],
+            "eventTime": "2026-12-18T15:58:06.874Z"
+          }
+        ],
+        "rootSpan": {
+          "name": "root",
+          "startTime": "2026-12-18T15:58:04.842333Z",
+          "endTime": "2026-12-18T15:58:06.921162Z",
+          "attributes": {
+            "perceived latency (ms)": 2079,
+            "[debug] agent start latency (ms)": 22,
+            "input types": [
+              "text"
+            ],
+            "connection index": 2
+          },
+          "childSpans": [
+            {
+              "name": "Callback",
+              "startTime": "2026-12-18T15:58:04.865001Z",
+              "endTime": "2026-12-18T15:58:04.886941Z",
+              "attributes": {
+                "stage": "BeforeModel",
+                "agent": "order_support_agent",
+                "description": "Counts model calls in session state.",
+                "[debug] detailed latency": {
+                  "sandbox init latency (ms)": 3,
+                  "total code execution latency (ms)": 9,
+                  "waiting for external calls (ms)": 0
+                }
+              },
+              "duration": "0.021940s"
+            },
+            {
+              "name": "LLM",
+              "startTime": "2026-12-18T15:58:04.887155Z",
+              "endTime": "2026-12-18T15:58:05.414078Z",
+              "attributes": {
+                "agent": "order_support_agent",
+                "model": "gemini-3.5-flash",
+                "input token count": 1053,
+                "output token count": 24,
+                "thought token count": 0,
+                "time to first chunk (ms)": 526,
+                "[debug] prefill queue wait time (ms)": 0,
+                "[debug] prefill time (ms)": 246,
+                "[debug] decode queue time (ms)": 29,
+                "[debug] decode time to first token (ms)": 135
+              },
+              "duration": "0.526923s"
+            },
+            {
+              "name": "Tool",
+              "startTime": "2026-12-18T15:58:05.415Z",
+              "endTime": "2026-12-18T15:58:05.415Z",
+              "attributes": {
+                "name": "transfer_to_agent",
+                "tool call id": "adk-92943f53-3014-4883-9c80-e8fee76404dc",
+                "agent": "order_support_agent",
+                "args": {
+                  "agent_name": "refund_agent"
+                },
+                "type": "TransferToAgentTool"
+              },
+              "duration": "0s"
+            },
+            {
+              "name": "LLM",
+              "startTime": "2026-12-18T15:58:05.416304Z",
+              "endTime": "2026-12-18T15:58:06.212240Z",
+              "attributes": {
+                "agent": "refund_agent",
+                "model": "gemini-3.5-flash",
+                "input token count": 1150,
+                "output token count": 84,
+                "thought token count": 57,
+                "time to first chunk (ms)": 795,
+                "[debug] prefill queue wait time (ms)": 15,
+                "[debug] prefill time (ms)": 302,
+                "[debug] decode queue time (ms)": 35,
+                "[debug] decode time to first token (ms)": 123
+              },
+              "duration": "0.795936s"
+            },
+            {
+              "name": "Tool",
+              "startTime": "2026-12-18T15:58:06.213438Z",
+              "endTime": "2026-12-18T15:58:06.239123Z",
+              "attributes": {
+                "name": "check_refund_eligibility",
+                "tool call id": "adk-0a0e779e-2317-47cf-a712-b6801e083ca5",
+                "agent": "refund_agent",
+                "args": {
+                  "order_id": "A-500"
+                },
+                "response": {
+                  "status": "error",
+                  "error": "Python function execution failed: refund service unavailable for order A-500\nTraceback (most recent call last):\n  File \"<string>\", line 52, in execute\n  File \"/usr/local/lib/python3.12/site-packages/pydantic/type_adapter.py\", line 468, in validate_json\n    return self.validator.validate_json(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 6, in check_refund_eligibility\nRuntimeError: refund service unavailable for order A-500\n"
+                },
+                "error": "Python function execution failed: refund service unavailable for order A-500\nTraceback (most recent call last):\n  File \"<string>\", line 52, in execute\n  File \"/usr/local/lib/python3.12/site-packages/pydantic/type_adapter.py\", line 468, in validate_json\n    return self.validator.validate_json(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 6, in check_refund_eligibility\nRuntimeError: refund service unavailable for order A-500\n",
+                "type": "PythonFunctionTool",
+                "[debug] detailed latency": {
+                  "sandbox init latency (ms)": 0,
+                  "total code execution latency (ms)": 16,
+                  "waiting for external calls (ms)": 0
+                }
+              },
+              "duration": "0.025685s"
+            },
+            {
+              "name": "LLM",
+              "startTime": "2026-12-18T15:58:06.240008Z",
+              "endTime": "2026-12-18T15:58:06.872850Z",
+              "attributes": {
+                "agent": "refund_agent",
+                "model": "gemini-3.5-flash",
+                "input token count": 1325,
+                "output token count": 34,
+                "thought token count": 0,
+                "time to first chunk (ms)": 631,
+                "[debug] prefill queue wait time (ms)": 0,
+                "[debug] prefill time (ms)": 243,
+                "[debug] decode queue time (ms)": 43,
+                "[debug] decode time to first token (ms)": 141
+              },
+              "duration": "0.632842s"
+            }
+          ],
+          "duration": "2.078829s"
+        }
+      }
+    }
+  ]
+}

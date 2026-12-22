@@ -20,3 +20,5 @@ opentelemetry-sdk>=1.46.1
 opentelemetry-exporter-otlp-proto-http>=1.46.1
 boto3>=1.44.23,<2
 strands-agents>=1.69.0,<2
+google-auth>=2.40,<3
+google-cloud-bigquery>=3.30,<4

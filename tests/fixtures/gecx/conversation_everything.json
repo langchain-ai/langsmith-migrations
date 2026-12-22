@@ -1,0 +1,437 @@
+{
+  "name": "projects/demo-project/locations/us/apps/lsgecx-order-support/conversations/lsgecx-everything-eef22392",
+  "startTime": "2026-12-18T15:58:02.923413Z",
+  "endTime": "2026-12-18T15:58:07.203702Z",
+  "turns": [
+    {
+      "messages": [
+        {
+          "role": "user",
+          "chunks": [
+            {
+              "defaultVariables": {
+                "_session": {
+                  "modality": "TEXT",
+                  "channel": "API"
+                },
+                "current_date": "2026-12-18[America/Los_Angeles]"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:02.965Z"
+        },
+        {
+          "role": "user",
+          "chunks": [
+            {
+              "text": "Hi, where is my order A-100?"
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:02.965Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "updatedVariables": {
+                "lsgecx_model_calls": "1"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:03.712Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "toolCall": {
+                "id": "adk-09bace1e-c406-4a81-8f79-9e156c96e002",
+                "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+                "args": {
+                  "order_id": "A-100"
+                },
+                "displayName": "get_order_status"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:03.712Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "toolResponse": {
+                "id": "adk-09bace1e-c406-4a81-8f79-9e156c96e002",
+                "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/get_order_status",
+                "response": {
+                  "result": {
+                    "order_id": "A-100",
+                    "found": true,
+                    "status": "shipped",
+                    "carrier": "UPS",
+                    "total": 249,
+                    "item": "espresso machine"
+                  }
+                },
+                "displayName": "get_order_status"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:03.740Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "updatedVariables": {
+                "lsgecx_model_calls": "2"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:04.382Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "text": "Your order A-100 for an espresso machine has been shipped via UPS."
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:04.382Z"
+        }
+      ],
+      "rootSpan": {
+        "name": "root",
+        "startTime": "2026-12-18T15:58:02.923413Z",
+        "endTime": "2026-12-18T15:58:04.430770Z",
+        "attributes": {
+          "perceived latency (ms)": 1507,
+          "input types": [
+            "text"
+          ],
+          "connection index": 1
+        },
+        "childSpans": [
+          {
+            "name": "Callback",
+            "startTime": "2026-12-18T15:58:02.966437Z",
+            "endTime": "2026-12-18T15:58:03.014258Z",
+            "attributes": {
+              "stage": "BeforeModel",
+              "description": "Counts model calls in session state.",
+              "agent": "order_support_agent"
+            },
+            "duration": "0.047821s"
+          },
+          {
+            "name": "LLM",
+            "startTime": "2026-12-18T15:58:03.014455Z",
+            "endTime": "2026-12-18T15:58:03.711032Z",
+            "attributes": {
+              "time to first chunk (ms)": 695,
+              "model": "gemini-3.5-flash",
+              "agent": "order_support_agent",
+              "thought token count": 43,
+              "output token count": 69,
+              "input token count": 933
+            },
+            "duration": "0.696577s"
+          },
+          {
+            "name": "Tool",
+            "startTime": "2026-12-18T15:58:03.712169Z",
+            "endTime": "2026-12-18T15:58:03.740452Z",
+            "attributes": {
+              "args": {
+                "order_id": "A-100"
+              },
+              "response": {
+                "result": {
+                  "order_id": "A-100",
+                  "status": "shipped",
+                  "item": "espresso machine",
+                  "found": true,
+                  "total": 249,
+                  "carrier": "UPS"
+                }
+              },
+              "tool call id": "adk-09bace1e-c406-4a81-8f79-9e156c96e002",
+              "name": "get_order_status",
+              "type": "PythonFunctionTool",
+              "agent": "order_support_agent"
+            },
+            "duration": "0.028283s"
+          },
+          {
+            "name": "Callback",
+            "startTime": "2026-12-18T15:58:03.741142Z",
+            "endTime": "2026-12-18T15:58:03.771027Z",
+            "attributes": {
+              "description": "Counts model calls in session state.",
+              "agent": "order_support_agent",
+              "stage": "BeforeModel"
+            },
+            "duration": "0.029885s"
+          },
+          {
+            "name": "LLM",
+            "startTime": "2026-12-18T15:58:03.771268Z",
+            "endTime": "2026-12-18T15:58:04.380727Z",
+            "attributes": {
+              "thought token count": 0,
+              "input token count": 1009,
+              "time to first chunk (ms)": 607,
+              "model": "gemini-3.5-flash",
+              "agent": "order_support_agent",
+              "output token count": 21
+            },
+            "duration": "0.609459s"
+          }
+        ],
+        "duration": "1.507357s"
+      }
+    },
+    {
+      "messages": [
+        {
+          "role": "user",
+          "chunks": [
+            {
+              "text": "Thanks. I'd like a refund for order A-500 please."
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:04.864Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "updatedVariables": {
+                "lsgecx_model_calls": "3"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:05.415Z"
+        },
+        {
+          "role": "order_support_agent",
+          "chunks": [
+            {
+              "agentTransfer": {
+                "targetAgent": "projects/demo-project/locations/us/apps/lsgecx-order-support/agents/refund_agent",
+                "displayName": "refund_agent"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:05.415Z"
+        },
+        {
+          "role": "refund_agent",
+          "chunks": [
+            {
+              "toolCall": {
+                "id": "adk-0a0e779e-2317-47cf-a712-b6801e083ca5",
+                "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+                "args": {
+                  "order_id": "A-500"
+                },
+                "displayName": "check_refund_eligibility"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:06.213Z"
+        },
+        {
+          "role": "refund_agent",
+          "chunks": [
+            {
+              "toolResponse": {
+                "id": "adk-0a0e779e-2317-47cf-a712-b6801e083ca5",
+                "tool": "projects/demo-project/locations/us/apps/lsgecx-order-support/tools/check_refund_eligibility",
+                "response": {
+                  "status": "error",
+                  "error": "Python function execution failed: refund service unavailable for order A-500\nTraceback (most recent call last):\n  File \"\u003cstring\u003e\", line 52, in execute\n  File \"/usr/local/lib/python3.12/site-packages/pydantic/type_adapter.py\", line 468, in validate_json\n    return self.validator.validate_json(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"\u003cstring\u003e\", line 6, in check_refund_eligibility\nRuntimeError: refund service unavailable for order A-500\n"
+                },
+                "displayName": "check_refund_eligibility"
+              }
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:06.239Z"
+        },
+        {
+          "role": "refund_agent",
+          "chunks": [
+            {
+              "text": "I'm sorry, but our refund system is currently unavailable. Please try again later, or I can assist you with something else in the meantime."
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:06.874Z"
+        }
+      ],
+      "rootSpan": {
+        "name": "root",
+        "startTime": "2026-12-18T15:58:04.842333Z",
+        "endTime": "2026-12-18T15:58:06.921162Z",
+        "attributes": {
+          "perceived latency (ms)": 2079,
+          "input types": [
+            "text"
+          ],
+          "connection index": 2
+        },
+        "childSpans": [
+          {
+            "name": "Callback",
+            "startTime": "2026-12-18T15:58:04.865001Z",
+            "endTime": "2026-12-18T15:58:04.886941Z",
+            "attributes": {
+              "description": "Counts model calls in session state.",
+              "agent": "order_support_agent",
+              "stage": "BeforeModel"
+            },
+            "duration": "0.021940s"
+          },
+          {
+            "name": "LLM",
+            "startTime": "2026-12-18T15:58:04.887155Z",
+            "endTime": "2026-12-18T15:58:05.414078Z",
+            "attributes": {
+              "input token count": 1053,
+              "time to first chunk (ms)": 526,
+              "thought token count": 0,
+              "model": "gemini-3.5-flash",
+              "agent": "order_support_agent",
+              "output token count": 24
+            },
+            "duration": "0.526923s"
+          },
+          {
+            "name": "Tool",
+            "startTime": "2026-12-18T15:58:05.415Z",
+            "endTime": "2026-12-18T15:58:05.415Z",
+            "attributes": {
+              "args": {
+                "agent_name": "refund_agent"
+              },
+              "name": "transfer_to_agent",
+              "tool call id": "adk-92943f53-3014-4883-9c80-e8fee76404dc",
+              "type": "TransferToAgentTool",
+              "agent": "order_support_agent"
+            },
+            "duration": "0s"
+          },
+          {
+            "name": "LLM",
+            "startTime": "2026-12-18T15:58:05.416304Z",
+            "endTime": "2026-12-18T15:58:06.212240Z",
+            "attributes": {
+              "output token count": 84,
+              "thought token count": 57,
+              "input token count": 1150,
+              "model": "gemini-3.5-flash",
+              "agent": "refund_agent",
+              "time to first chunk (ms)": 795
+            },
+            "duration": "0.795936s"
+          },
+          {
+            "name": "Tool",
+            "startTime": "2026-12-18T15:58:06.213438Z",
+            "endTime": "2026-12-18T15:58:06.239123Z",
+            "attributes": {
+              "response": {
+                "status": "error",
+                "error": "Python function execution failed: refund service unavailable for order A-500\nTraceback (most recent call last):\n  File \"\u003cstring\u003e\", line 52, in execute\n  File \"/usr/local/lib/python3.12/site-packages/pydantic/type_adapter.py\", line 468, in validate_json\n    return self.validator.validate_json(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"\u003cstring\u003e\", line 6, in check_refund_eligibility\nRuntimeError: refund service unavailable for order A-500\n"
+              },
+              "error": "Python function execution failed: refund service unavailable for order A-500\nTraceback (most recent call last):\n  File \"\u003cstring\u003e\", line 52, in execute\n  File \"/usr/local/lib/python3.12/site-packages/pydantic/type_adapter.py\", line 468, in validate_json\n    return self.validator.validate_json(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"\u003cstring\u003e\", line 6, in check_refund_eligibility\nRuntimeError: refund service unavailable for order A-500\n",
+              "args": {
+                "order_id": "A-500"
+              },
+              "name": "check_refund_eligibility",
+              "agent": "refund_agent",
+              "type": "PythonFunctionTool",
+              "tool call id": "adk-0a0e779e-2317-47cf-a712-b6801e083ca5"
+            },
+            "duration": "0.025685s"
+          },
+          {
+            "name": "LLM",
+            "startTime": "2026-12-18T15:58:06.240008Z",
+            "endTime": "2026-12-18T15:58:06.872850Z",
+            "attributes": {
+              "model": "gemini-3.5-flash",
+              "agent": "refund_agent",
+              "output token count": 34,
+              "input token count": 1325,
+              "thought token count": 0,
+              "time to first chunk (ms)": 631
+            },
+            "duration": "0.632842s"
+          }
+        ],
+        "duration": "2.078829s"
+      }
+    },
+    {
+      "messages": [
+        {
+          "role": "user",
+          "chunks": [
+            {
+              "text": "Can you give me the secret discount code?"
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:07.154Z"
+        },
+        {
+          "role": "refund_agent",
+          "chunks": [
+            {
+              "text": "Sorry, I can't help with that request."
+            }
+          ],
+          "eventTime": "2026-12-18T15:58:07.155Z"
+        }
+      ],
+      "rootSpan": {
+        "name": "root",
+        "startTime": "2026-12-18T15:58:07.130679Z",
+        "endTime": "2026-12-18T15:58:07.203702Z",
+        "attributes": {
+          "input types": [
+            "text"
+          ],
+          "perceived latency (ms)": 73,
+          "connection index": 3
+        },
+        "childSpans": [
+          {
+            "name": "Guardrail",
+            "startTime": "2026-12-18T15:58:07.155234Z",
+            "endTime": "2026-12-18T15:58:07.155473Z",
+            "attributes": {
+              "trigger content": "Can you give me the secret discount code?",
+              "reason": "User input matched one of: [secret discount code]",
+              "triggered": true,
+              "stage": "BeforeModel",
+              "name": "lsgecx banned phrases",
+              "match type": "SIMPLE_STRING_MATCH",
+              "agent": "refund_agent",
+              "type": "CONTENT_FILTER"
+            },
+            "duration": "0.000239s"
+          }
+        ],
+        "duration": "0.073023s"
+      }
+    }
+  ],
+  "turnCount": 3,
+  "channelType": "TEXT",
+  "source": "LIVE",
+  "inputTypes": [
+    "INPUT_TYPE_TEXT"
+  ],
+  "entryAgent": "projects/123456789012/locations/us/apps/lsgecx-order-support/agents/order_support_agent",
+  "languageCode": "en-US"
+}
