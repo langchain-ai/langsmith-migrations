@@ -1,7 +1,7 @@
 # Migrating to LangSmith
 
 Migrate prompts, datasets, and traces from Langfuse, Arize (Phoenix or AX), or MLflow,
-and traces from Amazon Bedrock AgentCore, then update your application to use LangSmith.
+and traces from Amazon Bedrock AgentCore and Google GECX (CX Agent Studio), then update your application to use LangSmith.
 
 ## Setup
 
@@ -22,11 +22,14 @@ and traces from Amazon Bedrock AgentCore, then update your application to use La
    | Arize Phoenix or Arize AX | `pip install -r requirements.txt` |
    | MLflow | `pip install -r providers/mlflow/requirements.txt` |
    | Amazon Bedrock AgentCore | `pip install -r requirements.txt` |
+   | Google GECX (CX Agent Studio) | `pip install -r requirements.txt` |
 
    For MLflow, use Python 3.12 and follow the [provider setup guide](providers/mlflow/README.md)
    for local Databricks CLI authentication or execution directly on Databricks.
    For AgentCore, configure AWS credentials and the read-only IAM permissions in the
    [provider guide](providers/agentcore/README.md).
+   GECX is not in `migrate.py` yet; run it directly as described in its
+   [provider guide](providers/gecx/README.md).
 
 ## Migrating Prompts, Datasets, and Traces
 
@@ -57,6 +60,7 @@ code to use LangSmith.
 | Arize Phoenix and Arize AX | [Runbook](providers/phoenix/runbook.ipynb) | [What is migrated and mapping tables](providers/phoenix/README.md) |
 | MLflow | [Runbook](providers/mlflow/runbook.ipynb) | [Setup and limitations](providers/mlflow/README.md) · [Standalone Databricks/local migration notebook](providers/mlflow/03_databricks_export_migrate.ipynb) |
 | Amazon Bedrock AgentCore | [Runbook](providers/agentcore/runbook.ipynb) | [Mapping, IAM, limits and validation](providers/agentcore/README.md) |
+| Google GECX (CX Agent Studio) | No runbook yet | [Setup, mapping, limits and validation](providers/gecx/README.md) |
 
 1. Open the runbook in your IDE or Jupyter from the repository root.
 2. Review its configuration, supported resources, and limitations.

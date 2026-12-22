@@ -1,0 +1,54 @@
+"""Settings for the GECX provider, read from the environment.
+
+Google credentials come from Application Default Credentials (``gcloud auth
+application-default login`` on a laptop, the attached service account on Google Cloud).
+"""
+from __future__ import annotations
+
+import os
+
+from providers.gecx.convert import Options
+
+
+def _list(name: str) -> list[str]:
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+def _flag(name: str, default: bool) -> bool:
+    value = os.getenv(name, "").strip().lower()
+    if not value:
+        return default
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    raise SystemExit(f"{name} must be true or false, not {value!r}")
+
+
+# Source
+GECX_PROJECT = os.getenv("GECX_PROJECT") or os.getenv("GOOGLE_CLOUD_PROJECT")
+GECX_LOCATION = os.getenv("GECX_LOCATION", "us")
+GECX_APPS = _list("GECX_APPS")  # app IDs, the default for --app
+GECX_API_ENDPOINT = os.getenv("GECX_API_ENDPOINT", "https://ces.googleapis.com")
+GECX_QUOTA_PROJECT = os.getenv("GECX_QUOTA_PROJECT") or GECX_PROJECT
+GECX_LOOKBACK_HOURS = int(os.getenv("GECX_LOOKBACK_HOURS", "24"))
+GECX_START_TIME = os.getenv("GECX_START_TIME")
+GECX_END_TIME = os.getenv("GECX_END_TIME")
+# Conversations that ended less than this long ago may still receive turns.
+GECX_SETTLE_SECONDS = int(os.getenv("GECX_SETTLE_SECONDS", "120"))
+
+# Destination
+LS_API_KEY = os.getenv("LANGSMITH_API_KEY")
+LS_BASE = os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+LS_WORKSPACE_ID = os.getenv("LANGSMITH_WORKSPACE_ID")
+LS_AGENT_ID = os.getenv("LANGSMITH_AGENT_ID")
+LS_AGENT_ENVIRONMENT = os.getenv("LANGSMITH_AGENT_ENVIRONMENT", "production")
+LS_PROJECT = os.getenv("GECX_LANGSMITH_PROJECT")  # default: gecx-<app>
+
+# What to add beyond what GECX recorded; see convert.Options for what each one does.
+CONVERT_OPTIONS = Options(
+    rebuild_messages=_flag("GECX_REBUILD_MESSAGES", True),
+    infer_finish_reason=_flag("GECX_INFER_FINISH_REASON", True),
+    guardrail_reply_as_model_run=_flag("GECX_GUARDRAIL_REPLY_AS_MODEL_RUN", True),
+    fail_turn_on_step_error=_flag("GECX_FAIL_TURN_ON_STEP_ERROR", False),
+)
