@@ -622,5 +622,99 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(sent[0], convert.convert_turn(turns()[0], strict))
         self.assertNotEqual(sent[0], convert.convert_turn(turns()[0]))
 
+class RunsApiTests(unittest.TestCase):
+    """Sending the same spans as LangSmith runs through /runs/multipart."""
+
+    def records(self):
+        return convert.convert_turn(turns()[0])
+
+    def test_runs_keep_the_otlp_run_ids_and_hierarchy(self):
+        records = self.records()
+        runs = sender.runs_of_trace(records, {"session_name": "proj"})
+        root = runs[0]
+        self.assertEqual(root["id"], sender.run_id_of(records[0].span_id))
+        self.assertEqual(root["id"], "00000000-0000-0000-" + records[0].span_id[:4] + "-" + records[0].span_id[4:])
+        self.assertNotIn("parent_run_id", root)
+        by_id = {run["id"]: run for run in runs}
+        for run in runs:
+            self.assertEqual(run["trace_id"], root["id"])
+            self.assertEqual(run["session_name"], "proj")
+            self.assertTrue(run["dotted_order"].endswith(run["id"]))
+            if "parent_run_id" in run:
+                parent = by_id[run["parent_run_id"]]
+                self.assertTrue(run["dotted_order"].startswith(parent["dotted_order"] + "."))
+                self.assertLess(runs.index(parent), runs.index(run))
+
+    def test_attributes_become_run_fields(self):
+        records = self.records()
+        runs = {run["extra"]["metadata"]["OTEL_SPAN_ID"]: run for run in sender.runs_of_trace(records, {})}
+        for record in records:
+            run, attributes = runs[record.span_id], record.attributes
+            self.assertEqual(run["name"], record.name)
+            self.assertEqual(run["run_type"], attributes["langsmith.span.kind"])
+            self.assertEqual(run["extra"]["metadata"]["session_id"], attributes["langsmith.metadata.session_id"])
+            self.assertEqual(run["tags"], ["gecx"])
+            if "input.value" in attributes:
+                self.assertEqual(run["inputs"], json.loads(attributes["input.value"]))
+            if "gen_ai.usage.input_tokens" in attributes:
+                usage = run["extra"]["metadata"]["usage_metadata"]
+                self.assertEqual(usage["input_tokens"], attributes["gen_ai.usage.input_tokens"])
+                self.assertEqual(run["extra"]["metadata"]["ls_model_name"], attributes["gen_ai.request.model"])
+            self.assertEqual(run.get("status") == "error", record.status == "ERROR")
+
+    def test_body_has_one_part_per_run_and_field(self):
+        runs = sender.runs_of_trace(self.records(), {"session_name": "p"})
+        body, content_type = sender.encode_multipart(runs)
+        boundary = content_type.split("boundary=")[1]
+        parts = body.split(f"--{boundary}".encode())[1:-1]
+        names = [part.split(b'name="')[1].split(b'"')[0].decode() for part in parts]
+        self.assertEqual(sum(1 for name in names if name.count(".") == 1), len(runs))  # post.<uuid>
+        for part in parts:
+            self.assertIn(b"Content-Type: application/json", part)
+            header, data = part.split(b"\r\n\r\n", 1)
+            length = int(header.split(b"Content-Length: ")[1].split(b"\r\n")[0])
+            self.assertEqual(len(data) - 2, length)  # minus the closing CRLF
+            json.loads(data[:length])
+        self.assertNotIn("inputs", json.loads(parts[0].split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n", 1)[0]))
+
+    def post(self, *responses):
+        session = FakeSession(responses)
+        with mock.patch("time.sleep"):
+            result = sender.send_trace_runs(self.records(), {"x-api-key": "k"}, {"session_name": "p"},
+                                            "https://ls.example", session=session)
+        return result, session
+
+    def test_statuses(self):
+        result, session = self.post(Response(202))
+        self.assertEqual(result, ("sent", ""))
+        self.assertEqual(session.calls[0][0], "https://ls.example/runs/multipart")
+        self.assertTrue(session.calls[0][1]["headers"]["Content-Type"].startswith("multipart/form-data; boundary="))
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(self.post(Response(409, text="dup"))[0][0], "conflict")
+        self.assertEqual(self.post(Response(422, text="bad"))[0][0], "failed")
+        result, session = self.post(Response(429, text="slow"), Response(503, text="busy"), Response(202))
+        self.assertEqual((result[0], len(session.calls)), ("sent", 3))
+        with self.assertRaises(sender.DestinationError):
+            self.post(Response(403, text="no"))
+
+    def test_agent_destination_is_looked_up_once(self):
+        session = FakeSession([Response(200, payload={"environments": [
+            {"environment": "staging", "tracer_session_id": "s1"}, {"environment": "production", "tracer_session_id": "s2"}]})])
+        headers, destination = sender.runs_destination("k", None, "agent-1", "production", "ws", "https://ls.example", session)
+        self.assertEqual(destination, {"session_id": "s2"})
+        self.assertEqual(headers, {"x-api-key": "k", "X-Tenant-Id": "ws"})
+        self.assertEqual(sender.runs_destination("k", "proj")[1], {"session_name": "proj"})
+
+    def test_exporter_uses_the_runs_api_when_asked(self):
+        from providers.gecx import config, main
+
+        with mock.patch.object(config, "GECX_SEND_API", "runs"), mock.patch.object(config, "LS_API_KEY", "k"), \
+                mock.patch.object(main, "send_trace_runs", return_value=("sent", "")) as runs, \
+                mock.patch.object(main, "send_trace") as otlp:
+            main.make_sender("proj", dry_run=False)(self.records())
+        runs.assert_called_once()
+        otlp.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

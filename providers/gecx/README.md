@@ -1,7 +1,7 @@
 # Google GECX → LangSmith
 
 Sends the traces Google's GECX (Gemini Enterprise for Customer Experience, also called
-CX Agent Studio or CES) already records for each conversation to LangSmith as OpenTelemetry.
+CX Agent Studio or CES) already records for each conversation to LangSmith.
 
 GECX runs your agent for you, so you can't install the LangSmith SDK or add OpenTelemetry
 instrumentation to it. It does keep a full record of every turn: the messages, plus a span
@@ -11,8 +11,9 @@ writes it to LangSmith. Nothing changes in your GECX app.
 Tested against a text-only GECX app in location `us` that has LLM agents with hand-offs,
 Python tools, OpenAPI toolsets, a client-side tool, an agent used as a tool, all six agent
 callback stages, four guardrail types, session variables, a deployment pinned to an app
-version, and text streaming, using `opentelemetry-sdk` 1.46 and LangSmith's
-`/otel/v1/traces` endpoint. See [Not tested yet](#not-tested-yet).
+version, and text streaming, sending through LangSmith's run ingestion endpoint
+(`/runs/multipart`) and, as an option, its OpenTelemetry endpoint (`/otel/v1/traces`, with
+`opentelemetry-sdk` 1.46). See [Not tested yet](#not-tested-yet).
 
 ## How it works
 
@@ -20,9 +21,11 @@ version, and text streaming, using `opentelemetry-sdk` 1.46 and LangSmith's
    BigQuery export table.
 2. `convert.py` turns each turn into the spans of one trace. It uses only the Python
    standard library and does no I/O.
-3. `sender.py` rebuilds those spans as OpenTelemetry SDK spans and posts them to LangSmith
-   as OTLP protobuf, two requests per turn: the root span, then the others
-   ([why](#limits)).
+3. `sender.py` posts each trace to LangSmith. By default it turns every span into a run
+   and sends the whole trace in one request to `/runs/multipart`. With
+   `GECX_SEND_API=otel` it rebuilds them as OpenTelemetry SDK spans and posts OTLP
+   protobuf to `/otel/v1/traces` instead, two requests per turn: the root span, then the
+   others. Both give the same runs; the default loses none ([why](#limits)).
 
 | GECX | LangSmith |
 | --- | --- |
@@ -120,7 +123,8 @@ Details worth knowing:
    | `GECX_LOOKBACK_HOURS` | Window for a one-off run. Default 24 |
    | `GECX_SETTLE_SECONDS` | How long after a conversation's last turn before it is exported. Default 120 |
    | `GECX_WORKERS` | Conversations read and sent at the same time (`--workers`). Default 8. A conversation's turns are always sent in order |
-   | `GECX_SPANS_PER_REQUEST` | Most spans per request after a trace's root span, which always goes on its own. Default 0: all of them in one request, so two requests per turn. Smaller requests lose fewer runs but need more requests; see "Limits" |
+   | `GECX_SEND_API` | `runs` (default): LangSmith's run ingestion endpoint, one request per turn. `otel`: its OpenTelemetry endpoint, which drops a few runs; see "Limits" |
+   | `GECX_SPANS_PER_REQUEST` | With `GECX_SEND_API=otel` only: most spans per request after a trace's root span, which always goes on its own. Default 0: all of them in one request, so two requests per turn. Smaller requests lose fewer runs but need more requests |
 
    Four more settings choose what the export adds beyond what GECX recorded. The defaults
    make a thread read as a conversation in LangSmith; turn one off if you would rather not
@@ -206,31 +210,39 @@ duplicate would show up. It exits with status 1 on any difference.
 - **A rejected request stops the export.** HTTP 400, 401, 403 and 404 from LangSmith are
   treated as a wrong key or destination, so the export stops at that turn rather than
   failing every turn after it.
-- **LangSmith drops a few runs it has accepted.** A request returns HTTP 200, yet some of
-  its spans never become runs. Sending one again is refused as a duplicate (HTTP 409, "run
-  create payload already received"), so the gap can be neither seen at send time nor
-  repaired. Loss grew with the number of spans in a request and never hit a root span sent
-  on its own. Measured with `e2e/load_test.py` and the validator, on traces of 1 to 20 runs:
+- **LangSmith's OpenTelemetry endpoint drops a few runs it has accepted.** This is why the
+  default is the run ingestion endpoint. Through `/otel/v1/traces` a request returns HTTP
+  200, yet some of its spans never become runs. Sending one again is refused as a duplicate
+  (HTTP 409, "run create payload already received"), so the gap can be neither seen at
+  send time nor repaired. Loss grew with the number of spans in a request and never hit a
+  root span sent on its own. Measured with `e2e/load_test.py` and the validator, on traces
+  of 1 to 20 runs:
 
-  | Spans per request | Requests per turn | Runs missing |
+  | Endpoint and request size | Requests per turn | Runs missing |
   | --- | --- | --- |
-  | Whole trace in one request | 1 | 38 of 11,000 (0.35%); 31 of 2,795 in earlier exports |
-  | Root, then the rest in one request (default) | 2 | 38 of 58,063 (0.07%) |
-  | Root, then groups of 4 (`GECX_SPANS_PER_REQUEST=4`) | about 4 | 3 of 27,500 (0.01%), all from one request |
-  | One span per request (`GECX_SPANS_PER_REQUEST=1`) | about 12 | 0 of 11,432 |
+  | `/runs/multipart`, whole trace (default) | 1 | 0 of 55,000 |
+  | OTel, whole trace in one request | 1 | 38 of 11,000 (0.35%); 31 of 2,795 in earlier exports |
+  | OTel, root then the rest (`GECX_SEND_API=otel`) | 2 | 38 of 58,063 (0.07%) |
+  | OTel, root then groups of 4 (`GECX_SPANS_PER_REQUEST=4`) | about 4 | 3 of 27,500 (0.01%), all from one request |
+  | OTel, one span per request (`GECX_SPANS_PER_REQUEST=1`) | about 12 | 0 of 11,432 |
 
-  The number of workers made no difference. The cause is on LangSmith's side and not known,
-  so run the validator after an export; it lists every span that has no run.
-- **Run IDs are 64-bit.** LangSmith derives a run's ID from its 8-byte span ID. Two spans
+  The number of workers made no difference. The cause is on LangSmith's side and not
+  known. The two endpoints stored the same runs field for field (`load_test.py --compare`,
+  36 traces each). Run the validator after an export either way; it lists every span that
+  has no run.
+- **Run IDs are 64-bit.** A run's ID is built from its 8-byte span ID, the way LangSmith's
+  OpenTelemetry endpoint does it, so both endpoints give a span the same run ID. Two spans
   colliding is not a practical concern at pilot volume but becomes one in the billions.
-- **Throughput.** One process sent about 5 turns a second with one worker, 39 with 8 and
-  89 with 32 (about 1,100 runs a second, two requests per turn). With 64 workers LangSmith
-  answered HTTP 429 at about 150 to 220 requests a second, and throughput fell to 70 turns a
-  second; refused requests were retried with backoff (following `Retry-After` when
-  LangSmith sends one), and none failed. That limit was our test workspace's; a customer's may differ. Every extra request
-  per turn (`GECX_SPANS_PER_REQUEST`) lowers this ceiling. Tens of millions of turns a day,
-  about 200 a second, would need more than one process and a higher limit, or several
-  turns per request (not built).
+- **Throughput.** Through `/runs/multipart` one process sent 214 turns a second with 32
+  workers and 552 with 64 (about 6,700 runs a second), with no HTTP 429. LangSmith's
+  documented limit there is 6,000 requests per 10 seconds per key, one request per turn.
+  Through the OpenTelemetry endpoint it was 39 turns a second with 8 workers and 89 with
+  32; with 64, LangSmith answered HTTP 429 at about 150 to 220 requests a second (its
+  limit there is 2,000 per 10 seconds) and throughput fell to 70. Refused requests are
+  retried with backoff, following `Retry-After` when LangSmith sends one. These were
+  copies of recorded turns; reading from GECX at that rate was not tested. A million-plus
+  conversations a day (about 200 turns a second on average) fits one process's send
+  rate, but not reading the Conversations API one conversation at a time.
 - **Loop mode re-reads the overlap.** Each pass reads the last 20 minutes again to catch
   late arrivals. Turns it already sent are skipped locally, but with the API reader each
   conversation in that overlap still costs one read.
@@ -242,7 +254,8 @@ duplicate would show up. It exits with status 1 on any difference.
   whether the customer can cluster the table on `create_time` (not tried).
 - **A turn can be exported to one destination only.** Run IDs come from the source, and
   LangSmith keeps them unique across projects, so sending a turn to a second project is
-  refused (HTTP 409) and counted as already exported.
+  refused (HTTP 409) and counted as already exported. This holds across the two endpoints:
+  a turn sent through one is refused by the other.
 
 ## Not tested yet
 
@@ -282,7 +295,10 @@ converter and sender, then checks that LangSmith stored a run for every span:
 
 ```bash
 python providers/gecx/e2e/load_test.py --conversations 1000 --workers 32 --langsmith-project <scratch-project>
-``` `e2e/scrub.py` replaces the project ID and number in a saved response so it can
+```
+
+`--api otel` sends through the OpenTelemetry endpoint instead, and `--compare` also checks
+every stored run field by field against what was sent. `e2e/scrub.py` replaces the project ID and number in a saved response so it can
 be used as a test fixture.
 
 ## Tests

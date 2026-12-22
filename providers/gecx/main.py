@@ -40,7 +40,9 @@ from providers.gecx.sender import (
     describe_destination,
     destination_headers,
     http_session,
+    runs_destination,
     send_trace,
+    send_trace_runs,
 )
 
 # LangSmith only accepts a trace whose start is within 24 hours of the time it is posted.
@@ -192,6 +194,13 @@ def make_sender(project_name: str, dry_run: bool):
         return lambda records: ("sent", "")
     if not config.LS_API_KEY:
         raise SystemExit("LANGSMITH_API_KEY is not set")
+    if config.GECX_SEND_API == "runs":
+        session = http_session(config.GECX_WORKERS)
+        headers, destination = runs_destination(
+            config.LS_API_KEY, project_name, config.LS_AGENT_ID, config.LS_AGENT_ENVIRONMENT, config.LS_WORKSPACE_ID,
+            config.LS_BASE, session,
+        )
+        return lambda records: send_trace_runs(records, headers, destination, config.LS_BASE, session=session)
     headers = destination_headers(
         config.LS_API_KEY, project_name, config.LS_AGENT_ID, config.LS_AGENT_ENVIRONMENT, config.LS_WORKSPACE_ID
     )

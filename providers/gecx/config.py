@@ -40,6 +40,11 @@ GECX_SETTLE_SECONDS = int(os.getenv("GECX_SETTLE_SECONDS", "120"))
 GECX_WORKERS = int(os.getenv("GECX_WORKERS", "8"))
 # Most spans in one request after a trace's root span; 0 sends them all in one request.
 GECX_SPANS_PER_REQUEST = int(os.getenv("GECX_SPANS_PER_REQUEST", "0"))
+# How traces reach LangSmith: "runs" (its own run ingestion, /runs/multipart, one request
+# per turn) or "otel" (its OTLP endpoint, /otel/v1/traces).
+GECX_SEND_API = os.getenv("GECX_SEND_API", "runs").strip().lower()
+if GECX_SEND_API not in ("runs", "otel"):
+    raise SystemExit(f"GECX_SEND_API must be runs or otel, not {GECX_SEND_API!r}")
 
 # Destination
 LS_API_KEY = os.getenv("LANGSMITH_API_KEY")

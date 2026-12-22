@@ -35,9 +35,10 @@ from providers.gecx import config  # noqa: E402
 from providers.gecx.convert import parse_timestamp_ns, turns_of_conversation  # noqa: E402
 from providers.gecx.main import export_batches  # noqa: E402
 from providers.gecx.sender import (  # noqa: E402
-    describe_destination, destination_headers, encode_request, post_otlp, send_trace,
+    describe_destination, destination_headers, encode_request, post_otlp, runs_destination, send_trace,
+    send_trace_runs,
 )
-from providers.gecx.validate import _headers, resolve_project_id  # noqa: E402
+from providers.gecx.validate import _headers, compare_turn, query_runs, resolve_project_id  # noqa: E402
 
 DEFAULT_SOURCE = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "gecx" / "showcase_conversations.json"
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.(\d+))?Z$")
@@ -128,7 +129,11 @@ def main(argv=None) -> int:
     parser.add_argument("--source", default=str(DEFAULT_SOURCE),
                         help="JSON of GetConversation responses: a list, or an object of them")
     parser.add_argument("--check-after", type=int, default=180, help="seconds to wait before counting runs")
+    parser.add_argument("--compare", action="store_true",
+                        help="also compare every stored run with its span, as the validator does (small runs only)")
     parser.add_argument("--project", default="load-test", help="GECX project ID used in the copies' trace IDs")
+    parser.add_argument("--api", choices=["otel", "runs"], default=config.GECX_SEND_API,
+                        help="LangSmith's OTLP endpoint, or its own run ingestion (/runs/multipart)")
     parser.add_argument("--split", choices=["root-first", "whole", "per-span"], default="root-first",
                         help="how a trace is split into requests: as the exporter does (root span, then the "
                              "rest in requests of --spans-per-request), the whole trace in one request, or "
@@ -162,6 +167,7 @@ def main(argv=None) -> int:
     session = CountingSession(args.workers)
     headers = destination_headers(config.LS_API_KEY, args.langsmith_project, None, None, config.LS_WORKSPACE_ID)
     sent: dict[str, tuple] = {}  # run ID -> (conversation, turn, run type, root?, spans in the trace)
+    traces: dict[str, list] = {}  # trace ID -> records, kept only with --compare
     lock = threading.Lock()
 
     def post_each(groups):
@@ -169,8 +175,14 @@ def main(argv=None) -> int:
         failed = [detail for status, detail in statuses if status == "failed"]
         return ("failed", failed[0]) if failed else ("sent", "")
 
+    if args.api == "runs":
+        runs_headers, destination = runs_destination(config.LS_API_KEY, args.langsmith_project, None, None,
+                                                     config.LS_WORKSPACE_ID, config.LS_BASE)
+
     def send(records):
-        if args.split == "whole":
+        if args.api == "runs":
+            status, detail = send_trace_runs(records, runs_headers, destination, config.LS_BASE, session=session)
+        elif args.split == "whole":
             status, detail = post_each([records])
         elif args.split == "per-span":
             roots = [r for r in records if r.parent_span_id is None]
@@ -180,6 +192,8 @@ def main(argv=None) -> int:
                                         spans_per_request=args.spans_per_request)
         if status == "sent":
             with lock:
+                if args.compare:
+                    traces[records[0].trace_id] = records
                 for record in records:
                     attributes = record.attributes
                     sent[run_id(record.span_id)] = (
@@ -188,8 +202,10 @@ def main(argv=None) -> int:
                     )
         return status, detail
 
-    print(f"Sending {args.conversations} conversation copies ({tag}) with {args.workers} worker(s), split {args.split}"
-          + (f", {args.spans_per_request} spans per request" if args.split == "root-first" else ""))
+    print(f"Sending {args.conversations} conversation copies ({tag}) with {args.workers} worker(s), "
+          + ("runs API, one request per turn" if args.api == "runs" else
+             f"OTLP, split {args.split}" + (f", {args.spans_per_request} spans per request"
+                                            if args.split == "root-first" else "")))
     started = time.monotonic()
     totals = export_batches(batches, send, describe_destination(args.langsmith_project, None, None),
                             dt.datetime.now(dt.timezone.utc), workers=args.workers)
@@ -221,7 +237,17 @@ def main(argv=None) -> int:
               f"spans in those traces: {sorted(d[4] for d in details)}")
         sizes = collections.Counter(size for *_, size in sent.values())
         print(f"  runs sent by trace size: {dict(sorted(sizes.items()))}")
-    ok = not missing and not totals["failed"]
+    differences = []
+    if args.compare and not missing:
+        by_trace: dict[str, list] = {}
+        for run in query_runs(project_id, since):
+            by_trace.setdefault(run["extra"]["metadata"].get("OTEL_TRACE_ID"), []).append(run)
+        for trace_id, records in traces.items():
+            differences += compare_turn(records, by_trace.get(trace_id, []))
+        print(f"  compared {len(traces)} traces run by run: {len(differences)} difference(s)")
+        for difference in differences[:10]:
+            print(f"    ! {difference}")
+    ok = not missing and not totals["failed"] and not differences
     print("+ All runs stored." if ok else "! Load test failed.")
     return 0 if ok else 1
 
