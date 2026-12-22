@@ -10,6 +10,7 @@ Needs a role with ``ces.conversations.list`` and ``ces.conversations.get`` (and
 """
 from __future__ import annotations
 
+import random
 import time
 
 from providers.gecx.convert import get, resource_id, turns_of_conversation
@@ -20,12 +21,13 @@ RETRY_STATUS = {429, 500, 502, 503, 504}
 
 class ConversationsApi:
     def __init__(self, project: str, location: str = "us", endpoint: str = "https://ces.googleapis.com",
-                 quota_project: str | None = None, session=None):
+                 quota_project: str | None = None, session=None, pool_size: int = 10):
         self.project, self.location = project, location
         self.base = f"{endpoint.rstrip('/')}/v1"
         self.parent = f"projects/{project}/locations/{location}"
         self.quota_project = quota_project or project
         self._session = session
+        self._pool_size = pool_size
         self._agent_names: dict[str, dict[str, str]] = {}
 
     @property
@@ -34,8 +36,13 @@ class ConversationsApi:
             import google.auth
             from google.auth.transport.requests import AuthorizedSession
 
+            from requests.adapters import HTTPAdapter
+
             credentials, _ = google.auth.default(scopes=SCOPES)
-            self._session = AuthorizedSession(credentials)
+            session = AuthorizedSession(credentials)
+            # One connection per worker; mounted before any worker uses the session.
+            session.mount("https://", HTTPAdapter(pool_connections=2, pool_maxsize=max(self._pool_size, 10)))
+            self._session = session
         return self._session
 
     def _get(self, path: str, params: dict | None = None, max_retries: int = 5) -> dict:
@@ -43,7 +50,7 @@ class ConversationsApi:
         for attempt in range(max_retries):
             response = self.session.get(f"{self.base}/{path}", params=params, headers=headers, timeout=60)
             if response.status_code in RETRY_STATUS and attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(min(2 ** attempt, 30) * random.uniform(0.5, 1.5))
                 continue
             if response.status_code >= 300:
                 raise RuntimeError(f"GET {path}: HTTP {response.status_code}: {response.text[:500]}")

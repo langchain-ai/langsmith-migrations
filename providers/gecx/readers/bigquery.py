@@ -7,6 +7,11 @@ messages and span tree but nothing about the conversation as a whole, so the ent
 supplied by the caller.
 
 Needs ``bigquery.jobs.create`` on the billing project and ``bigquery.tables.getData`` on the table.
+
+Cost: GECX does not cluster the table, so a query scans the whole day's partition of the
+columns it reads, however short its time window. Each loop pass therefore scans everything
+exported so far that day (and the day before, while the overlap reaches back past midnight).
+The export prints the bytes billed for each pass.
 """
 from __future__ import annotations
 
@@ -44,6 +49,7 @@ class BigQueryReader:
         self.project, self.dataset = project, dataset
         self.billing_project = billing_project or project
         self._client = client
+        self.last_bytes_billed: int | None = None  # of the last query, once its rows are read
 
     @property
     def client(self):
@@ -72,6 +78,7 @@ class BigQueryReader:
         job = self.client.query(query, job_config=bigquery.QueryJobConfig(query_parameters=parameters))
         for row in job.result():
             yield dict(row.items())
+        self.last_bytes_billed = job.total_bytes_billed
 
     def read_turns(self, app: str, since=None, until=None, conversations: list[str] | None = None,
                    limit: int | None = None, agent_names: dict | None = None, entry_agent: str | None = None,

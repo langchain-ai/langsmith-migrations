@@ -36,6 +36,10 @@ GECX_START_TIME = os.getenv("GECX_START_TIME")
 GECX_END_TIME = os.getenv("GECX_END_TIME")
 # Conversations that ended less than this long ago may still receive turns.
 GECX_SETTLE_SECONDS = int(os.getenv("GECX_SETTLE_SECONDS", "120"))
+# Conversations read and sent at the same time. A conversation's turns are always sent in order.
+GECX_WORKERS = int(os.getenv("GECX_WORKERS", "8"))
+# Most spans in one request after a trace's root span; 0 sends them all in one request.
+GECX_SPANS_PER_REQUEST = int(os.getenv("GECX_SPANS_PER_REQUEST", "0"))
 
 # Destination
 LS_API_KEY = os.getenv("LANGSMITH_API_KEY")

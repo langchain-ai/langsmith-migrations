@@ -119,6 +119,8 @@ Details worth knowing:
    | `GECX_PROJECT`, `GECX_LOCATION`, `GECX_APPS` | Defaults for `--project`, `--location`, `--app` |
    | `GECX_LOOKBACK_HOURS` | Window for a one-off run. Default 24 |
    | `GECX_SETTLE_SECONDS` | How long after a conversation's last turn before it is exported. Default 120 |
+   | `GECX_WORKERS` | Conversations read and sent at the same time (`--workers`). Default 8. A conversation's turns are always sent in order |
+   | `GECX_SPANS_PER_REQUEST` | Most spans per request after a trace's root span, which always goes on its own. Default 0: all of them in one request, so two requests per turn. Smaller requests lose fewer runs but need more requests; see "Limits" |
 
    Four more settings choose what the export adds beyond what GECX recorded. The defaults
    make a thread read as a conversation in LangSmith; turn one off if you would rather not
@@ -204,23 +206,43 @@ duplicate would show up. It exits with status 1 on any difference.
 - **A rejected request stops the export.** HTTP 400, 401, 403 and 404 from LangSmith are
   treated as a wrong key or destination, so the export stops at that turn rather than
   failing every turn after it.
-- **A whole trace in one request loses runs.** When each turn's spans went to LangSmith in
-  a single request, 31 of 2,795 runs across six test exports (traces of 6 to 20 runs)
-  could not be read back afterwards, although every request returned HTTP 200. Any kind
-  of child run went missing (model calls and tools as well as callbacks), never the root,
-  and pausing between requests made no difference. An earlier export of 449 runs in
-  smaller traces lost none. Sending a missing run again returned HTTP 409 ("run create
-  payload already received"), so it can be neither detected at send time nor repaired.
-  With the root span sent first in a request of its own, as the exporter now does, none
-  of 1,211 runs in two exports went missing. The cause is on LangSmith's side and not
-  known, so run the validator after an export; it lists every span that has no run.
+- **LangSmith drops a few runs it has accepted.** A request returns HTTP 200, yet some of
+  its spans never become runs. Sending one again is refused as a duplicate (HTTP 409, "run
+  create payload already received"), so the gap can be neither seen at send time nor
+  repaired. Loss grew with the number of spans in a request and never hit a root span sent
+  on its own. Measured with `e2e/load_test.py` and the validator, on traces of 1 to 20 runs:
+
+  | Spans per request | Requests per turn | Runs missing |
+  | --- | --- | --- |
+  | Whole trace in one request | 1 | 38 of 11,000 (0.35%); 31 of 2,795 in earlier exports |
+  | Root, then the rest in one request (default) | 2 | 38 of 58,063 (0.07%) |
+  | Root, then groups of 4 (`GECX_SPANS_PER_REQUEST=4`) | about 4 | 3 of 27,500 (0.01%), all from one request |
+  | One span per request (`GECX_SPANS_PER_REQUEST=1`) | about 12 | 0 of 11,432 |
+
+  The number of workers made no difference. The cause is on LangSmith's side and not known,
+  so run the validator after an export; it lists every span that has no run.
 - **Run IDs are 64-bit.** LangSmith derives a run's ID from its 8-byte span ID. Two spans
   colliding is not a practical concern at pilot volume but becomes one in the billions.
-- **Two requests per turn, in sequence.** Fine for thousands of turns an hour. Higher volume
-  needs batching and concurrency, which aren't built yet.
+- **Throughput.** One process sent about 5 turns a second with one worker, 39 with 8 and
+  89 with 32 (about 1,100 runs a second, two requests per turn). With 64 workers LangSmith
+  answered HTTP 429 at about 150 to 220 requests a second, and throughput fell to 70 turns a
+  second; refused requests were retried with backoff (following `Retry-After` when
+  LangSmith sends one), and none failed. That limit was our test workspace's; a customer's may differ. Every extra request
+  per turn (`GECX_SPANS_PER_REQUEST`) lowers this ceiling. Tens of millions of turns a day,
+  about 200 a second, would need more than one process and a higher limit, or several
+  turns per request (not built).
 - **Loop mode re-reads the overlap.** Each pass reads the last 20 minutes again to catch
   late arrivals. Turns it already sent are skipped locally, but with the API reader each
   conversation in that overlap still costs one read.
+- **BigQuery scans the whole day on every pass.** GECX partitions the table by day and
+  doesn't cluster it, so a query for a few minutes of rows is billed for the full day's
+  `messages` and `root_spans` columns so far. A turn row was about 4 KB in our test app; at
+  millions of turns a day, a one-minute loop would scan tens of gigabytes each pass late
+  in the day. The export prints the bytes billed per pass. Lengthen `--interval`, or ask
+  whether the customer can cluster the table on `create_time` (not tried).
+- **A turn can be exported to one destination only.** Run IDs come from the source, and
+  LangSmith keeps them unique across projects, so sending a turn to a second project is
+  refused (HTTP 409) and counted as already exported.
 
 ## Not tested yet
 
@@ -252,7 +274,15 @@ python providers/gecx/e2e/setup_app.py --project <gcp-project> --delete
 ```
 
 Changes to the app take about a minute to reach new sessions, and the list of
-conversations lags, so wait a few minutes between setup, sending traffic and exporting. `e2e/scrub.py` replaces the project ID and number in a saved response so it can
+conversations lags, so wait a few minutes between setup, sending traffic and exporting.
+
+`e2e/load_test.py` measures throughput without GECX traffic. It sends copies of recorded
+conversations under new IDs, with their times moved to just before now, through the real
+converter and sender, then checks that LangSmith stored a run for every span:
+
+```bash
+python providers/gecx/e2e/load_test.py --conversations 1000 --workers 32 --langsmith-project <scratch-project>
+``` `e2e/scrub.py` replaces the project ID and number in a saved response so it can
 be used as a test fixture.
 
 ## Tests

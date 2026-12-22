@@ -157,9 +157,23 @@ class PostTests(unittest.TestCase):
         self.assertEqual(len(session.calls), 3)
 
     def test_gives_up_after_retries(self):
-        result, session = self.post(*[Response(500, text="down")] * 4)
+        result, session = self.post(*[Response(500, text="down")] * 6)
         self.assertEqual(result[0], "failed")
-        self.assertEqual(len(session.calls), 4)
+        self.assertEqual(len(session.calls), 6)
+
+    def test_retry_after_is_followed(self):
+        session = FakeSession([Response(429, text="slow", headers={"Retry-After": "7"}), Response(200)])
+        with mock.patch("time.sleep") as sleep:
+            result = sender.post_otlp(b"body", {"x-api-key": "k"}, "https://ls.example", session=session)
+        self.assertEqual(result, ("sent", ""))
+        sleep.assert_called_once_with(7.0)
+
+    def test_backoff_is_capped_and_spread(self):
+        waits = [sender.backoff_seconds(attempt) for attempt in range(12) for _ in range(20)]
+        self.assertLessEqual(max(waits), sender.MAX_BACKOFF_SECONDS * 1.5)
+        self.assertGreater(len({round(w, 3) for w in waits[:20]}), 1)  # jittered, not all the same
+        self.assertEqual(sender.backoff_seconds(0, Response(429, headers={"Retry-After": "9999"})),
+                         sender.MAX_BACKOFF_SECONDS)
 
     def test_rejected_spans_in_a_200_are_a_failure(self):
         body = ExportTraceServiceResponse()
@@ -208,6 +222,29 @@ class SendTraceTests(unittest.TestCase):
         result, session, _ = self.send(Response(409, text="exists"), Response(200))
         self.assertEqual(result, ("sent", ""))
         self.assertEqual(len(session.calls), 2)
+
+    def test_spans_after_the_root_go_in_groups(self):
+        records = convert.convert_turn(turns()[0])
+        session = FakeSession([Response(200)] * 20)
+        with mock.patch("time.sleep"):
+            result = sender.send_trace(records, {"x-api-key": "k"}, "https://ls.example", session=session,
+                                       spans_per_request=2)
+        self.assertEqual(result, ("sent", ""))
+        sizes = [len(self.spans_in(call)) for call in session.calls]
+        others = len(records) - 1
+        self.assertEqual(sizes, [1] + [2] * (others // 2) + ([1] if others % 2 else []))
+        sent = [s.span_id.hex() for call in session.calls for s in self.spans_in(call)]
+        self.assertEqual(sorted(sent), sorted(r.span_id for r in records))
+
+    def test_a_trace_already_sent_in_groups_is_a_conflict_only_if_every_group_was(self):
+        records = convert.convert_turn(turns()[0])
+        for responses, expected in (([Response(409)] * 20, "conflict"),
+                                    ([Response(409), Response(409), Response(200)] + [Response(409)] * 20, "sent")):
+            session = FakeSession(responses)
+            with mock.patch("time.sleep"):
+                result = sender.send_trace(records, {}, "https://ls.example", session=session, spans_per_request=1)
+            self.assertEqual(result[0], expected)
+            self.assertEqual(len(session.calls), len(records))
 
     def test_a_trace_of_one_span_is_one_request(self):
         result, session, _ = self.send(Response(200), records=convert.convert_turn(turns()[0])[:1])

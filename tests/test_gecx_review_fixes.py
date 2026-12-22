@@ -143,9 +143,11 @@ class ExportRobustnessTests(unittest.TestCase):
 
         api = FakeApi([CONVERSATION, dict(CONVERSATION, name=CONVERSATION["name"] + "-b")])
         with quiet(), mock.patch.object(main, "make_sender", lambda p, d: send):
-            totals = main.export_app(api, "app", now=NOW)
+            totals = main.export_app(api, "app", now=NOW, workers=1)
         self.assertEqual((totals["sent"], totals["turns"], len(calls)), (1, 3, 2))
-        self.assertEqual(len(totals["failed"]), 2)
+        # The rest of the first conversation, and the second conversation, which was never sent.
+        self.assertEqual(len(totals["failed"]), 3)
+        self.assertTrue(totals["failed"][-1].endswith("-b"))
         self.assertEqual(len(totals["exported"]), 1)
 
     def test_one_bad_bigquery_row_does_not_stop_the_others(self):
@@ -273,6 +275,69 @@ class ValidatorFixTests(unittest.TestCase):
         with mock.patch("builtins.print"):
             passed, _ = validate.validate({"lsgecx-everything-eef22392": turns()}, good + other)
         self.assertTrue(passed)
+
+
+def copies(count):
+    return [dict(CONVERSATION, name=f"{CONVERSATION['name']}-{index}") for index in range(count)]
+
+
+class ConcurrencyTests(unittest.TestCase):
+    def export(self, conversations, send, workers):
+        with quiet(), mock.patch.object(main, "make_sender", lambda p, d: send):
+            return main.export_app(FakeApi(conversations), "app", now=NOW, workers=workers)
+
+    def test_parallel_export_sends_the_same_traces_as_serial(self):
+        import threading
+        import time as clock
+
+        lock, active, most, sent = threading.Lock(), [0], [0], []
+
+        def send(records):
+            with lock:
+                active[0] += 1
+                most[0] = max(most[0], active[0])
+            clock.sleep(0.005)
+            with lock:
+                active[0] -= 1
+                sent.append((records[0].attributes[MD + "session_id"], records[0].attributes[MD + "gecx_turn_index"]))
+            return "sent", ""
+
+        conversations = copies(24)
+        serial = self.export(conversations, lambda records: ("sent", ""), workers=1)
+        parallel = self.export(conversations, send, workers=8)
+        for key in ("turns", "sent", "spans", "conversations"):
+            self.assertEqual(parallel[key], serial[key], key)
+        self.assertEqual(parallel["exported"], serial["exported"])
+        self.assertEqual(parallel["failed"], [])
+        self.assertGreater(most[0], 1)  # really ran at the same time
+        for thread in {thread for thread, _ in sent}:
+            order = [turn for t, turn in sent if t == thread]
+            self.assertEqual(order, sorted(order), "a conversation's turns must be sent in order")
+
+    def test_a_refused_destination_stops_every_worker(self):
+        calls = []
+
+        def send(records):
+            calls.append(records)
+            raise sender.DestinationError("HTTP 401: bad key")
+
+        totals = self.export(copies(40), send, workers=4)
+        self.assertEqual(totals["stopped"], "HTTP 401: bad key")
+        self.assertEqual(totals["sent"], 0)
+        self.assertLessEqual(len(calls), 4)  # at most one send per worker before all of them stop
+        self.assertTrue(totals["failed"])
+        self.assertEqual(totals["exported"], {})
+
+    def test_one_failing_conversation_does_not_stop_the_others(self):
+        def send(records):
+            if records[0].attributes[MD + "session_id"].endswith("-3"):
+                return "failed", "HTTP 500"
+            return "sent", ""
+
+        totals = self.export(copies(10), send, workers=4)
+        self.assertEqual(totals["sent"], 27)
+        self.assertEqual(len(totals["failed"]), 3)
+        self.assertTrue(all("-3 turn" in label for label in totals["failed"]))
 
 
 if __name__ == "__main__":

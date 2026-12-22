@@ -4,10 +4,12 @@
         [--location us] [--reader api|bigquery] [--bq-dataset DATASET] [--bq-project PROJECT]
         [--conversation ID ...] [--since RFC3339] [--until RFC3339] [--limit N]
         [--langsmith-project NAME] [--dry-run]
-        [--loop] [--interval 60] [--state-file .gecx-export-state.json]
+        [--loop] [--interval 60] [--state-file .gecx-export-state.json] [--workers 8]
 
-Each turn is sent as its own request, so a turn LangSmith already has (HTTP 409) is counted
+Each turn is sent as its own trace, so a turn LangSmith already has (HTTP 409) is counted
 as already exported without affecting the others. Running the same export again is safe.
+``--workers`` conversations are read and sent at the same time; the turns of one
+conversation are sent in order.
 
 With ``--loop`` the export repeats every ``--interval`` seconds and keeps its position in the
 state file: each pass re-reads a short overlap before the saved position, because both
@@ -23,7 +25,10 @@ import datetime as dt
 import json
 import os
 import sys
+import threading
 import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 
 from providers.gecx import config
 from providers.gecx.convert import (
@@ -34,6 +39,7 @@ from providers.gecx.sender import (
     DestinationError,
     describe_destination,
     destination_headers,
+    http_session,
     send_trace,
 )
 
@@ -68,10 +74,13 @@ def source_window(now: dt.datetime, since: str | None, until: str | None, lookba
     return _rfc3339(_moment(end) - dt.timedelta(hours=lookback_hours)), end
 
 
-def export_turns(turns: list[dict], send, now: dt.datetime | None = None, skip: set[str] | None = None) -> dict:
-    """Convert and send turns one trace at a time. ``send(records)`` returns (status, detail).
+def export_turns(turns: list[dict], send, now: dt.datetime | None = None, skip: set[str] | None = None,
+                 stop: threading.Event | None = None) -> dict:
+    """Convert and send turns one trace at a time, in order. ``send(records)`` returns (status, detail).
 
     ``skip`` holds trace IDs known to be exported already; those turns are not sent again.
+    When ``stop`` is set (another conversation found the destination refusing the export),
+    the remaining turns are counted as failed without being sent.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     oldest_ns = int((now - INGEST_WINDOW + INGEST_MARGIN).timestamp() * 1e9)
@@ -97,6 +106,9 @@ def export_turns(turns: list[dict], send, now: dt.datetime | None = None, skip: 
         if start_ns < oldest_ns:
             result["too_old"] += 1
             continue
+        if stop is not None and stop.is_set():
+            result["failed"].extend(labels[position:])
+            return result
         try:
             status, detail = send(records)
         except DestinationError as error:
@@ -158,6 +170,9 @@ def bigquery_turn_batches(reader, app: str, *, conversations=None, since=None, u
             continue
         grouped.setdefault(turn["conversation"], []).append(turn)
     print(f"        • found {count} turn row(s) from {len(grouped)} conversation(s) written between {since} and {until}")
+    billed = getattr(reader, "last_bytes_billed", None)
+    if billed is not None:
+        print(f"        • the BigQuery query billed {billed / 1e9:.3f} GB")
     for conversation_id, turns in grouped.items():
         # Rows are one turn each; a turn that answers a client-side tool call needs the turn before.
         yield conversation_id, (lambda found=turns: link_turns(name_entry_agents(found, entry_agent)))
@@ -180,35 +195,71 @@ def make_sender(project_name: str, dry_run: bool):
     headers = destination_headers(
         config.LS_API_KEY, project_name, config.LS_AGENT_ID, config.LS_AGENT_ENVIRONMENT, config.LS_WORKSPACE_ID
     )
-    return lambda records: send_trace(records, headers, config.LS_BASE)
+    session = http_session(config.GECX_WORKERS)  # shared by the workers, so connections are reused
+    return lambda records: send_trace(records, headers, config.LS_BASE, session=session,
+                                      spans_per_request=config.GECX_SPANS_PER_REQUEST)
 
 
 def export_batches(batches, send, destination: str, now: dt.datetime, skip: set[str] | None = None,
-                   dry_run: bool = False) -> dict:
-    """Export (conversation ID, read turns) pairs and print totals."""
+                   dry_run: bool = False, workers: int = 1) -> dict:
+    """Export (conversation ID, read turns) pairs and print totals.
+
+    Up to ``workers`` conversations are read and sent at the same time; the turns of one
+    conversation are always sent one after the other, in order. If the destination refuses
+    the export (bad key, unknown project), no further turn is sent and every conversation
+    not yet finished counts as failed.
+    """
     totals = {key: 0 for key in COUNTERS} | {
         "conversations": 0, "failed": [], "unconvertible": [], "exported": {}, "destination": destination,
     }
-    for conversation_id, read in batches:
+    stop = threading.Event()
+    stopped: list[str] = []
+
+    def run(conversation_id, read):
+        if stop.is_set():
+            return conversation_id, ("failed", None)
         try:
-            result = export_turns(read(), send, now, skip)
+            result = export_turns(read(), send, now, skip, stop)
         except UnreadableTurn as error:
             print(f"        ! {error}")
-            totals["unconvertible"].append(str(error).split(":", 1)[0])
-            continue
+            return conversation_id, ("unconvertible", str(error).split(":", 1)[0])
         except Exception as error:
             print(f"        ! {conversation_id}: {type(error).__name__}: {error}")
-            totals["failed"].append(conversation_id)
-            continue
-        totals["conversations"] += 1
-        for key in COUNTERS:
-            totals[key] += result[key]
-        totals["failed"].extend(result["failed"])
-        totals["unconvertible"].extend(result["unconvertible"])
-        totals["exported"].update(result["exported"])
-        if result["stopped"]:
+            return conversation_id, ("failed", None)
+        if result["stopped"] and not stop.is_set():
+            stop.set()
+            stopped.append(result["stopped"])
             print(f"        ! {destination} refused the export, stopping: {result['stopped']}")
-            break
+        return conversation_id, ("done", result)
+
+    def merge(outcome):
+        conversation_id, (kind, value) = outcome
+        if kind == "failed":
+            totals["failed"].append(conversation_id)
+        elif kind == "unconvertible":
+            totals["unconvertible"].append(value)
+        else:
+            totals["conversations"] += 1
+            for key in COUNTERS:
+                totals[key] += value[key]
+            totals["failed"].extend(value["failed"])
+            totals["unconvertible"].extend(value["unconvertible"])
+            totals["exported"].update(value["exported"])
+
+    workers = max(1, workers)
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="gecx") as pool:
+        # Results are merged in the order the conversations were read, so totals and their
+        # lists come out the same whatever the timing. Only a few conversations are queued per
+        # worker, so a large pass is not held in memory all at once.
+        pending: deque = deque()
+        for conversation_id, read in batches:
+            pending.append(pool.submit(run, conversation_id, read))
+            if len(pending) >= workers * 4:
+                merge(pending.popleft().result())
+        while pending:
+            merge(pending.popleft().result())
+    if stopped:
+        totals["stopped"] = stopped[0]
     verb = "would send" if dry_run else "sent"
     print(
         f"        + {verb} {totals['sent']} of {totals['turns']} turn(s) from {totals['conversations']} "
@@ -231,7 +282,8 @@ def export_batches(batches, send, destination: str, now: dt.datetime, skip: set[
 def export_app(api: ConversationsApi, app: str, *, conversations: list[str] | None = None,
                since: str | None = None, until: str | None = None, limit: int | None = None,
                project_name: str | None = None, dry_run: bool = False, now: dt.datetime | None = None,
-               bigquery_reader=None, skip: set[str] | None = None, filter_field: str = "start_time") -> dict:
+               bigquery_reader=None, skip: set[str] | None = None, filter_field: str = "start_time",
+               workers: int | None = None) -> dict:
     """Export one app once; returns totals."""
     now = now or dt.datetime.now(dt.timezone.utc)
     project_name = project_name or config.LS_PROJECT or default_project_name(app)
@@ -246,7 +298,8 @@ def export_app(api: ConversationsApi, app: str, *, conversations: list[str] | No
     else:
         batches = api_turn_batches(api, app, conversations=conversations, since=start, until=end, limit=limit,
                                    now=now, filter_field=filter_field)
-    return export_batches(batches, make_sender(project_name, dry_run), destination, now, skip, dry_run)
+    workers = workers or config.GECX_WORKERS
+    return export_batches(batches, make_sender(project_name, dry_run), destination, now, skip, dry_run, workers)
 
 
 def app_identity(api: ConversationsApi, app: str) -> tuple[dict, str | None]:
@@ -281,7 +334,8 @@ def state_key(app: str, project_name: str | None) -> str:
 
 
 def loop_pass(api: ConversationsApi, app: str, state: dict, now: dt.datetime, *, since: str | None = None,
-              project_name: str | None = None, dry_run: bool = False, bigquery_reader=None) -> dict:
+              project_name: str | None = None, dry_run: bool = False, bigquery_reader=None,
+              workers: int | None = None) -> dict:
     """One loop iteration for one app: export from the saved position (minus the overlap) to now.
 
     The position moves forward only when nothing failed, so a failed pass is retried. A turn
@@ -297,7 +351,7 @@ def loop_pass(api: ConversationsApi, app: str, state: dict, now: dt.datetime, *,
         start = since or source_window(now, None, None, config.GECX_LOOKBACK_HOURS)[0]
     totals = export_app(api, app, since=start, until=_rfc3339(now), now=now, skip=set(saved["exported"]),
                         filter_field="end_time", project_name=project_name, dry_run=dry_run,
-                        bigquery_reader=bigquery_reader)
+                        bigquery_reader=bigquery_reader, workers=workers)
     if dry_run:
         return totals
     if not totals["failed"]:
@@ -318,7 +372,9 @@ def migrate_gecx(apps: list[str], *, bigquery_dataset: str | None = None, bigque
                  max_passes: int | None = None, clock=None, **options) -> bool:
     """Export each app, once or in a loop; False if anything failed in any pass."""
     clock = clock or (lambda: dt.datetime.now(dt.timezone.utc))
-    api = ConversationsApi(config.GECX_PROJECT, config.GECX_LOCATION, config.GECX_API_ENDPOINT, config.GECX_QUOTA_PROJECT)
+    workers = options.get("workers") or config.GECX_WORKERS
+    api = ConversationsApi(config.GECX_PROJECT, config.GECX_LOCATION, config.GECX_API_ENDPOINT, config.GECX_QUOTA_PROJECT,
+                           pool_size=workers)
     if bigquery_dataset:
         from providers.gecx.readers.bigquery import BigQueryReader
 
@@ -335,6 +391,7 @@ def migrate_gecx(apps: list[str], *, bigquery_dataset: str | None = None, bigque
                     totals = loop_pass(
                         api, app, state, clock(), since=options.get("since"), project_name=options.get("project_name"),
                         dry_run=bool(options.get("dry_run")), bigquery_reader=options.get("bigquery_reader"),
+                        workers=workers,
                     )
                 else:
                     totals = export_app(api, app, now=clock(), **options)
@@ -375,15 +432,20 @@ def main(argv=None) -> int:
     parser.add_argument("--interval", type=int, default=60, help="seconds between loop passes")
     parser.add_argument("--state-file", default=".gecx-export-state.json")
     parser.add_argument("--max-passes", type=int, help="stop the loop after this many passes")
+    parser.add_argument("--workers", type=int, default=config.GECX_WORKERS,
+                        help="conversations read and sent at the same time (or GECX_WORKERS; default 8)")
     args = parser.parse_args(argv)
     if not args.project:
         parser.error("--project or GECX_PROJECT is required")
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
     if args.reader == "bigquery" and not args.bq_dataset:
         parser.error("--reader bigquery needs --bq-dataset")
     if args.loop and (args.limit or args.conversation or args.until or config.GECX_END_TIME):
         parser.error("--loop cannot be combined with --limit, --conversation or --until (GECX_END_TIME): "
                      "the saved position would move past turns that were never read")
     config.GECX_PROJECT, config.GECX_LOCATION = args.project, args.location
+    config.GECX_WORKERS = args.workers
     config.GECX_QUOTA_PROJECT = config.GECX_QUOTA_PROJECT or args.project
     apps = args.app or config.GECX_APPS
     if not apps:
@@ -393,7 +455,7 @@ def main(argv=None) -> int:
         until=args.until or config.GECX_END_TIME, limit=args.limit, project_name=args.langsmith_project,
         dry_run=args.dry_run, bigquery_dataset=args.bq_dataset if args.reader == "bigquery" else None,
         bigquery_project=args.bq_project, loop=args.loop, interval=args.interval, state_file=args.state_file,
-        max_passes=args.max_passes,
+        max_passes=args.max_passes, workers=args.workers,
     )
     return 0 if ok else 1
 

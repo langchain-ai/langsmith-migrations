@@ -6,15 +6,42 @@ them as OTLP protobuf and posts them. A trace goes in two requests, its root spa
 """
 from __future__ import annotations
 
+import random
 import time
 
 import requests
+from requests.adapters import HTTPAdapter
 
 from providers.gecx.convert import SpanRecord
 
 SCOPE_NAME = "langsmith.gecx"
 SCOPE_VERSION = "0.1.0"
 RESOURCE = {"service.name": "gecx"}
+
+
+# Longest wait between two tries of one request, whatever LangSmith's Retry-After says.
+MAX_BACKOFF_SECONDS = 60
+
+
+def http_session(pool_size: int = 1) -> requests.Session:
+    """A session whose connection pool holds a connection per worker, so none is reopened."""
+    session = requests.Session()
+    adapter = HTTPAdapter(pool_connections=2, pool_maxsize=max(pool_size, 1))
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+def backoff_seconds(attempt: int, response=None) -> float:
+    """How long to wait before try ``attempt + 1``: LangSmith's Retry-After if it gave one,
+    otherwise exponential with jitter, so workers that were refused together don't retry together."""
+    retry_after = response.headers.get("Retry-After") if response is not None else None
+    if retry_after:
+        try:
+            return min(float(retry_after), MAX_BACKOFF_SECONDS)
+        except ValueError:
+            pass  # an HTTP date; fall back to our own backoff
+    return min(2 ** attempt, MAX_BACKOFF_SECONDS) * random.uniform(0.5, 1.5)
 
 
 class DestinationError(RuntimeError):
@@ -105,7 +132,7 @@ def _error_text(response) -> str:
 
 
 def post_otlp(body: bytes, headers: dict, base_url: str = "https://api.smith.langchain.com",
-              max_retries: int = 4, session=None) -> tuple[str, str]:
+              max_retries: int = 6, session=None) -> tuple[str, str]:
     """Post one OTLP protobuf request; return (status, detail).
 
     status is "sent", "conflict" (HTTP 409: LangSmith already has runs with some of these
@@ -118,6 +145,7 @@ def post_otlp(body: bytes, headers: dict, base_url: str = "https://api.smith.lan
     url = f"{base_url.rstrip('/')}/otel/v1/traces"
     detail = ""
     for attempt in range(max_retries):
+        response = None
         try:
             response = (session or requests).post(url, headers=headers, data=body, timeout=60)
         except requests.RequestException as error:
@@ -142,33 +170,37 @@ def post_otlp(body: bytes, headers: dict, base_url: str = "https://api.smith.lan
             if response.status_code != 429 and response.status_code < 500:
                 return "failed", detail
         if attempt < max_retries - 1:
-            time.sleep(2 ** attempt)
+            time.sleep(backoff_seconds(attempt, response))
     return "failed", detail
 
 
 def send_trace(records: list[SpanRecord], headers: dict, base_url: str = "https://api.smith.langchain.com",
-               session=None) -> tuple[str, str]:
-    """Send the spans of one trace in two requests: the root span, then the others.
+               session=None, spans_per_request: int | None = None) -> tuple[str, str]:
+    """Send the spans of one trace: the root span on its own, then the others in requests of
+    at most ``spans_per_request`` spans (all of them in one request when it is None or 0).
 
-    LangSmith accepts a request that holds a whole trace (HTTP 200) and then, for roughly one
-    run in a hundred, never stores the run. Sending the run again is refused as a duplicate,
-    so the gap cannot be repaired afterwards. With the root span sent first on its own we
-    have not seen a run go missing. See "Limits" in the README for the numbers.
+    LangSmith accepts a request that holds many spans (HTTP 200) and then, for some of them,
+    never stores the run; sending the run again is refused as a duplicate, so the gap cannot
+    be repaired afterwards. In our tests the loss grew with the number of spans in a request,
+    never hit a root span sent on its own, and never hit a span sent on its own. See
+    "Limits" in the README for the numbers.
 
-    Returns (status, detail) like ``post_otlp``. A root span LangSmith already has does not
-    stop the other spans from being sent, so a run that stopped between the two requests is
-    completed by the next one.
+    Returns (status, detail) like ``post_otlp``: "conflict" only when LangSmith already had
+    every part. A root span LangSmith already has does not stop the other spans from being
+    sent, so a turn that stopped part way is completed by the next export.
     """
     roots = [r for r in records if r.parent_span_id is None]
     others = [r for r in records if r.parent_span_id is not None]
     if not roots or not others:
         return post_otlp(encode_request(records), headers, base_url, session=session)
-    status, detail = post_otlp(encode_request(roots), headers, base_url, session=session)
-    if status == "failed":
-        return status, detail
-    rest_status, rest_detail = post_otlp(encode_request(others), headers, base_url, session=session)
-    if rest_status == "failed":
-        return "failed", f"root span {status}, other spans failed: {rest_detail}"
-    if status == "conflict" and rest_status == "conflict":
-        return "conflict", detail
+    size = spans_per_request or len(others)
+    groups = [roots] + [others[start:start + size] for start in range(0, len(others), size)]
+    statuses = []
+    for index, group in enumerate(groups):
+        status, detail = post_otlp(encode_request(group), headers, base_url, session=session)
+        if status == "failed":
+            return "failed", detail if index == 0 else f"root span {statuses[0]}, other spans failed: {detail}"
+        statuses.append(status)
+    if all(status == "conflict" for status in statuses):
+        return "conflict", "every span was already received"
     return "sent", ""
